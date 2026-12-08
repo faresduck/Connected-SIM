@@ -1,7 +1,6 @@
 # Connected
 
 AI-powered, group-first SIM support for visitors to Saudi Arabia (Umrah, Hajj, tourists, Expo 2030, World Cup 2034).
-Telethon hackathon, Track 2, Challenge 2.3 (also covers parts of 2.1 and 2.2).
 
 Connected is a working front-end prototype: one HTML file with live Claude AI (tool calling, voice in and out) and simulated telecom systems. The AI, the visitor and leader apps, and every screen work today. STC, Mobily and Zain systems, eSIM provisioning, payments and the backend are simulated with sample data, because they need operator partnerships.
 
