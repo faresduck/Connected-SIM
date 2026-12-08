@@ -1,0 +1,1969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connected demo</title>
+<style>
+/* Hallmark · custom app demo v2 · tone: grounded civic, blue · signature: two live phones sharing one state, with an AI activity log */
+/* critique: the assistant acts instead of instructing; every AI step is logged; sample plans, people, places and numbers are labelled demo data */
+:root{
+  --ink:#0B1F3A; --ink-2:#3B5372; --ink-3:#6B7F99;
+  --bg:#EEF2F8; --paper:#FFFFFF; --line:#D6DEEA; --soft:#F5F8FC;
+  --blue:#1747A6; --blue-2:#2B63D1; --sky:#5BC0F0; --tint:#DCE8FB;
+  --warn:#B9770E; --warn-soft:#FCEBCB; --red:#B5462F; --red-soft:#F8DDD6; --ok:#1E7A4F; --ok-soft:#DDF3E7; --grey:#93A3B8;
+  --map:#E9EEF5; --road:#FFFFFF; --block:#DCE3EE;
+  --phone:#0F1626; --on:#FFFFFF; --shadow:0 24px 50px rgba(11,31,58,.22);
+  --body:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --display:"Inter Display",Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --ar:"Noto Naskh Arabic","Geeza Pro","Segoe UI",Tahoma,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;min-height:100vh}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2.5px solid var(--blue-2);outline-offset:2px;transition:none}
+.rtl{direction:rtl;font-family:var(--ar)}
+
+.bar{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line)}
+.bar-in{max-width:1320px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:800;font-size:20px;color:var(--blue);letter-spacing:-.02em}
+.brand svg{width:30px;height:30px}
+.brand small{font-family:var(--body);font-weight:500;font-size:14px;color:var(--ink-3);letter-spacing:0}
+.seg{display:flex;background:var(--bg);border-radius:999px;padding:4px;margin-left:auto}
+.seg button{padding:8px 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:var(--paper);color:var(--blue);box-shadow:0 1px 3px rgba(11,31,58,.12)}
+.seg button:hover{color:var(--blue)}
+.opsel{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--ink-2)}
+.opsel select{font:inherit;font-weight:600;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:7px 12px}
+.opsel small{font-weight:500;color:var(--ink-3)}
+.badge247{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:var(--on);background:var(--ok);border-radius:999px;padding:2px 8px;margin-left:6px}
+.co{display:inline-block;font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 7px;background:var(--soft);color:var(--ink);border:1px solid var(--line);margin-left:6px;vertical-align:middle}
+.filt{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.filt button{font-size:12.5px;font-weight:600;border-radius:999px;padding:6px 11px;background:var(--paper);border:1px solid var(--line);color:var(--ink-2)}
+.filt button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:var(--on)}
+.restart{font-size:14px;font-weight:600;color:var(--ink-2);padding:8px 12px;border-radius:999px;border:1px solid var(--line)}
+.restart:hover{border-color:var(--ink-3)}
+
+.stage{max-width:1320px;margin:0 auto;padding:28px 24px 40px;display:flex;gap:32px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+.device{display:flex;flex-direction:column;align-items:center;gap:12px}
+.device-cap{font-size:14px;font-weight:600;color:var(--ink-2)}
+.stage[data-view="visitor"] #dev-leader,.stage[data-view="leader"] #dev-visitor{display:none}
+.phone{width:372px;height:772px;background:var(--phone);border-radius:54px;padding:12px;box-shadow:var(--shadow);flex:none}
+.scr{position:relative;width:100%;height:100%;border-radius:43px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+.island{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:100px;height:28px;border-radius:15px;background:var(--phone);z-index:6}
+.sb{height:46px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 28px;font-size:13px;font-weight:600}
+.sb .r{display:flex;align-items:center;gap:6px}
+.sb .r em{font-style:normal;font-size:11px;font-weight:600;color:var(--red)}
+.sb i{display:inline-block;width:22px;height:11px;border:1.5px solid currentColor;border-radius:3px;position:relative}
+.sb i::after{content:"";position:absolute;inset:1.5px 6px 1.5px 1.5px;background:currentColor;border-radius:1px}
+.body{flex:1;overflow-y:auto;padding:8px 20px 18px;display:flex;flex-direction:column}
+.body::-webkit-scrollbar{width:0}
+.body>*{flex-shrink:0}
+.foot{flex:none;padding:12px 20px 26px}
+
+.h{font-family:var(--display);font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.h2{font-family:var(--display);font-size:20px;font-weight:700;letter-spacing:-.015em}
+.sub{font-size:14px;color:var(--ink-2);line-height:1.5;margin-top:6px}
+.small{font-size:12.5px;color:var(--ink-3);line-height:1.45}
+.btn{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;background:var(--blue);color:var(--on);font-weight:600;font-size:15px;border-radius:16px;padding:15px;transition:background .15s,transform .15s}
+.btn:hover{background:var(--blue-2)}
+.btn:active{transform:scale(.98)}
+.btn[disabled]{background:var(--ink-3);cursor:wait}
+.btn.ghost{background:var(--paper);color:var(--blue);border:1px solid var(--line)}
+.btn.ghost:hover{border-color:var(--blue)}
+.btn.dark{background:var(--ink)}
+.btn.red{background:var(--red)}
+.btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2}
+.link{font-size:14px;font-weight:600;color:var(--blue)}
+.field{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.field label{font-size:13px;font-weight:600;color:var(--ink-2)}
+.input{background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;font-size:15px;width:100%;transition:border-color .15s}
+.input:focus{outline:none;border-color:var(--blue-2)}
+textarea.input{resize:none;min-height:88px;line-height:1.45}
+.card{background:var(--paper);border-radius:18px;padding:14px 16px}
+.spark{width:16px;height:16px;flex:none}
+.ai-tag{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--blue);background:var(--tint);border-radius:999px;padding:4px 9px}
+.mic{width:44px;height:44px;border-radius:50%;background:var(--tint);display:grid;place-items:center;flex:none;transition:background .15s}
+.mic svg{width:20px;height:20px;stroke:var(--blue);fill:none;stroke-width:2}
+.mic.on{background:var(--red)} .mic.on svg{stroke:var(--on)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:13px;text-align:start;line-height:1.35;transition:border-color .15s}
+.chip:hover{border-color:var(--blue)}
+.or{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--ink-3);margin:18px 0 0}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.row{display:flex;align-items:center;gap:10px}
+.sp{flex:1}
+
+/* switch */
+.switch{width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;flex:none;transition:background .2s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--paper);box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .2s}
+.switch[aria-checked="true"]{background:var(--blue)}
+.switch[aria-checked="true"]::after{transform:translateX(18px)}
+.set{display:flex;align-items:center;gap:12px;background:var(--paper);border-radius:16px;padding:12px 14px;margin-top:8px}
+.set .t{flex:1;font-size:12.5px;color:var(--ink-2);line-height:1.4}
+.set .t b{display:block;font-size:14px;color:var(--ink)}
+
+/* onboarding */
+.hero-logo{width:84px;height:84px;margin:26px 0 18px}
+.langs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:18px}
+.lang{background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:12px;text-align:start;transition:border-color .15s}
+.lang b{display:block;font-size:15px}
+.lang small{font-size:12px;color:var(--ink-3)}
+.lang:hover{border-color:var(--blue-2)}
+.lang[aria-pressed="true"]{border-color:var(--blue);background:var(--tint)}
+.found{display:flex;gap:12px;align-items:center;margin-top:16px;background:var(--ok-soft);border-radius:16px;padding:12px 14px;font-size:13.5px;line-height:1.4}
+.found b{display:block;font-size:14.5px}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:700;background:var(--tint);color:var(--blue);flex:none}
+.viewfinder{position:relative;margin:22px auto 0;width:240px;height:240px;border-radius:24px;background:#18233A;overflow:hidden;display:grid;place-items:center}
+.viewfinder .qr{width:150px;height:150px;opacity:.9}
+.viewfinder .c{position:absolute;width:40px;height:40px;border:4px solid var(--sky)}
+.viewfinder .c1{top:16px;left:16px;border-right:0;border-bottom:0;border-radius:10px 0 0 0}
+.viewfinder .c2{top:16px;right:16px;border-left:0;border-bottom:0;border-radius:0 10px 0 0}
+.viewfinder .c3{bottom:16px;left:16px;border-right:0;border-top:0;border-radius:0 0 0 10px}
+.viewfinder .c4{bottom:16px;right:16px;border-left:0;border-top:0;border-radius:0 0 10px 0}
+.viewfinder .line{position:absolute;left:24px;right:24px;height:2px;background:var(--sky);box-shadow:0 0 12px var(--sky);animation:scan 1.4s ease-in-out infinite alternate}
+@keyframes scan{from{top:30px}to{top:206px}}
+.wait-ring{width:84px;height:84px;border-radius:50%;border:5px solid var(--tint);border-top-color:var(--blue);margin:44px auto 20px;animation:spin 1s linear infinite}
+
+/* plan */
+.thinking{display:flex;align-items:center;gap:10px;margin-top:16px;font-size:14px;color:var(--ink-2)}
+.dots{display:inline-flex;gap:4px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--blue-2);animation:bob 1s infinite ease-in-out}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes bob{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.understood{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.understood span{font-size:12px;background:var(--paper);border-radius:999px;padding:4px 9px;color:var(--ink-2)}
+.plan{background:var(--paper);border:1.5px solid var(--line);border-radius:18px;padding:14px 16px;margin-top:10px;text-align:start;width:100%;transition:border-color .15s}
+.plan:hover{border-color:var(--blue-2)}
+.plan.best{border:2px solid var(--blue)}
+.plan .top{display:flex;justify-content:space-between;align-items:baseline}
+.plan b{font-family:var(--display);font-size:18px;font-weight:700}
+.plan .price{font-weight:700;font-size:16px}
+.plan .meta{font-size:13px;color:var(--ink-2);margin-top:3px}
+.why{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13.5px;line-height:1.5}
+.why .en{display:block;color:var(--ink-3);font-size:12.5px;margin-top:3px}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:var(--on);background:var(--blue);border-radius:999px;padding:3px 9px;margin-bottom:8px}
+
+/* activation */
+.steps{margin-top:26px;display:flex;flex-direction:column;gap:14px}
+.step{display:flex;align-items:center;gap:12px;font-size:15px;color:var(--ink-3)}
+.step .dot{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;flex:none;transition:background .3s,border-color .3s}
+.step.done{color:var(--ink)}
+.step.done .dot{background:var(--ok);border-color:var(--ok)}
+.step.done .dot::after{content:"";width:6px;height:11px;border:solid var(--on);border-width:0 2.4px 2.4px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.step.doing .dot{border-color:var(--blue-2);border-top-color:transparent;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.big-ok{width:84px;height:84px;border-radius:50%;background:var(--ok);display:grid;place-items:center;margin:40px auto 18px}
+.big-ok::after{content:"";width:18px;height:34px;border:solid var(--on);border-width:0 6px 6px 0;transform:rotate(45deg) translate(-3px,-3px)}
+.big-x{width:84px;height:84px;border-radius:50%;background:var(--red-soft);display:grid;place-items:center;margin:40px auto 18px;color:var(--red);font-size:40px;font-weight:700}
+
+/* dashboards */
+.data{background:var(--blue);color:var(--on);border-radius:22px;padding:18px;margin-top:12px}
+.data .n{font-family:var(--display);font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.data .n small{font-size:18px;font-weight:600;opacity:.8;letter-spacing:0}
+.data .l{font-size:13.5px;opacity:.85;margin-top:4px}
+.meter{height:8px;background:rgba(255,255,255,.25);border-radius:4px;margin-top:14px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--sky);border-radius:4px;transition:transform .5s;transform-origin:left}
+.data.empty{background:var(--red)}
+.data .foot2{display:flex;justify-content:space-between;font-size:12.5px;opacity:.85;margin-top:10px}
+.panel{background:var(--paper);border-radius:18px;padding:14px 16px;margin-top:10px}
+.panel .ph{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.panel .ph b{font-size:14px}
+.panel .ph span{font-size:11.5px;color:var(--ink-3)}
+.panel p{font-size:13px;color:var(--ink-2);line-height:1.45;margin-top:6px}
+.bars{display:flex;align-items:flex-end;gap:8px;height:92px;margin-top:12px}
+.bars .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end;min-width:0}
+.bars .col i{display:block;width:100%;max-width:30px;border-radius:6px 6px 3px 3px;background:var(--tint)}
+.bars .col i.hi{background:var(--blue)} .bars .col i.warn{background:var(--warn)} .bars .col i.bad{background:var(--red)}
+.bars .col small{font-size:10.5px;color:var(--ink-3);white-space:nowrap}
+.bars .col em{font-style:normal;font-size:10.5px;font-weight:600;color:var(--ink-2)}
+.hbar{display:flex;align-items:center;gap:8px;font-size:12.5px;margin-top:7px}
+.hbar span{width:70px;color:var(--ink-2)}
+.hbar div{flex:1;height:8px;border-radius:4px;background:var(--soft);overflow:hidden}
+.hbar div i{display:block;height:100%;background:var(--blue-2);border-radius:4px}
+.hbar b{width:28px;text-align:right;font-size:12px}
+.did{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.4}
+.did:last-child{border-bottom:0}
+.did small{display:block;color:var(--ink-3);font-size:11.5px}
+.did .ic{width:24px;height:24px;border-radius:50%;background:var(--ok-soft);display:grid;place-items:center;flex:none}
+.did .ic::after{content:"";width:5px;height:9px;border:solid var(--ok);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.demo-ctl{margin-top:14px;border:1.5px dashed var(--line);border-radius:16px;padding:12px}
+.demo-ctl p{font-size:12px;color:var(--ink-3);margin-bottom:8px}
+.demo-ctl div{display:flex;gap:8px;flex-wrap:wrap}
+.demo-ctl button{font-size:12.5px;font-weight:600;border-radius:999px;padding:7px 11px;background:var(--paper);border:1px solid var(--line);color:var(--ink-2)}
+.demo-ctl button:hover{border-color:var(--ink-3)}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.kpi{background:var(--paper);border-radius:14px;padding:11px 12px}
+.kpi b{display:block;font-family:var(--display);font-size:24px;font-weight:700;line-height:1.1}
+.kpi small{font-size:11.5px;color:var(--ink-2)}
+.kpi.ok b{color:var(--blue)} .kpi.low b{color:var(--warn)} .kpi.bad b{color:var(--red)} .kpi.req b{color:var(--ink)}
+
+/* tabs */
+.tabs{flex:none;height:72px;background:var(--paper);border-top:1px solid var(--line);display:grid;padding:8px 6px 0}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--ink-3);border-radius:12px;padding-top:4px;position:relative}
+.tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+.tab[aria-current="page"]{color:var(--blue);font-weight:600}
+.tab .pip{position:absolute;top:1px;right:calc(50% - 21px);min-width:17px;height:17px;border-radius:9px;background:var(--red);color:var(--on);font-size:10.5px;font-weight:700;display:grid;place-items:center;padding:0 4px}
+
+/* offline bar + notification */
+.offbar{flex:none;background:var(--ink);color:var(--paper);font-size:12.5px;padding:7px 20px;display:flex;align-items:center;gap:8px}
+.offbar i{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}
+.notif{position:absolute;left:10px;right:10px;top:50px;z-index:5;background:var(--paper);border-radius:20px;padding:12px 14px;box-shadow:0 14px 34px rgba(11,31,58,.28);animation:drop .35s ease-out;backdrop-filter:blur(8px)}
+.notif .nh{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--ink-3)}
+.notif .nh svg{width:18px;height:18px;border-radius:5px}
+.notif b{display:block;font-size:14px;margin-top:6px}
+.notif p{font-size:13px;color:var(--ink-2);line-height:1.45;margin-top:3px}
+.notif .na{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.notif .na button{font-size:12.5px;font-weight:600;border-radius:999px;padding:8px 12px;background:var(--soft);color:var(--ink-2)}
+.notif .na button:first-child{background:var(--blue);color:var(--on)}
+@keyframes drop{from{transform:translateY(-12px);opacity:0}to{transform:none;opacity:1}}
+
+/* assistant */
+.as-head{flex:none;display:flex;align-items:center;gap:10px;padding:4px 18px 12px;border-bottom:1px solid var(--line);background:var(--paper)}
+.as-head .c-av{width:40px;height:40px;border-radius:50%;background:var(--tint);display:grid;place-items:center}
+.as-head .c-av svg{width:28px;height:28px}
+.as-head b{font-size:15.5px}
+.as-head small{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--ink-3)}
+.as-head small i{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.as-head small i.off{background:var(--warn)}
+.msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.msgs::-webkit-scrollbar{width:0}
+.b{max-width:86%;border-radius:16px;padding:9px 12px 7px;font-size:13.5px;line-height:1.45;word-wrap:break-word}
+.b.me{align-self:flex-end;background:var(--blue);color:var(--on);border-bottom-right-radius:5px}
+.b.me .meta{color:rgba(255,255,255,.7)}
+.b.ai{align-self:flex-start;background:var(--paper);border-bottom-left-radius:5px}
+.b .en{display:block;font-size:12px;color:var(--ink-3);margin-top:4px}
+.b .meta{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:3px;font-size:10.5px;color:var(--ink-3)}
+.listen{font-size:11.5px;font-weight:600;color:var(--blue);display:inline-flex;align-items:center;gap:4px}
+.listen svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2}
+.act{align-self:flex-start;max-width:90%;background:var(--paper);border:1px solid var(--tint);border-radius:16px;padding:10px 12px;font-size:12.5px}
+.act b{display:flex;align-items:center;gap:6px;font-size:12.5px;margin-bottom:6px}
+.act .r{display:flex;gap:7px;align-items:flex-start;padding:2px 0;line-height:1.4}
+.act .r i{width:15px;height:15px;border-radius:50%;display:grid;place-items:center;flex:none;margin-top:1px}
+.act .r.ok i{background:var(--ok)} .act .r.ok i::after{content:"";width:4px;height:7px;border:solid var(--on);border-width:0 1.8px 1.8px 0;transform:rotate(45deg) translate(-.5px,-1px)}
+.act .r.bad i{background:var(--red)} .act .r.bad i::after{content:"";width:7px;height:1.8px;background:var(--on)}
+.act .r.do i{background:var(--blue)} .act .r.do i::after{content:"";width:5px;height:5px;border-radius:50%;background:var(--on)}
+.case{margin-top:8px;border-radius:8px;padding:6px 9px;font-size:12px;font-weight:600;display:flex;justify-content:space-between;gap:10px}
+.case.fixed{background:var(--ok-soft);color:var(--ok)}
+.case.provider,.case.leader{background:var(--warn-soft);color:var(--warn)}
+.typing{align-self:flex-start;background:var(--paper);border-radius:14px;padding:10px 12px}
+.compose{flex:none;padding:6px 10px 12px;background:var(--bg)}
+.compose .chips{margin:0 0 8px;flex-wrap:nowrap;overflow-x:auto}
+.compose .chips::-webkit-scrollbar{height:0}
+.compose .chip{white-space:nowrap;flex:none}
+.compose form{display:flex;gap:8px;align-items:center}
+.compose .input{border-radius:22px;padding:11px 14px}
+.send{width:44px;height:44px;border-radius:50%;background:var(--blue);display:grid;place-items:center;flex:none}
+.send svg{width:18px;height:18px;stroke:var(--on);fill:none;stroke-width:2.2}
+
+/* offline kit */
+.kit-status{background:var(--ink);color:var(--paper);border-radius:18px;padding:14px 16px;margin-top:10px}
+.kit-status.ready{background:var(--ok-soft);color:var(--ink)}
+.kit-status b{display:block;font-size:15px}
+.kit-status p{font-size:13px;line-height:1.45;margin-top:4px;opacity:.9}
+.kit-acts{display:grid;gap:8px;margin-top:10px}
+.kit-acts .btn{padding:13px;font-size:14px}
+.help-card{background:var(--paper);border:2px solid var(--ink);border-radius:18px;padding:14px 16px;margin-top:10px}
+.help-card .ar{font-family:var(--ar);direction:rtl;font-size:19px;line-height:1.6;font-weight:700}
+.help-card .ar2{font-family:var(--ar);direction:rtl;font-size:14.5px;line-height:1.6;margin-top:6px}
+.help-card .en{font-size:12px;color:var(--ink-3);margin-top:8px;line-height:1.45}
+.sos{background:var(--paper);border-radius:18px;padding:4px 14px;margin-top:10px}
+.sos .s{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.sos .s:last-child{border-bottom:0}
+.sos .num{font-family:var(--display);font-size:20px;font-weight:800;width:62px;color:var(--red);white-space:nowrap}
+.sos .num.g{color:var(--blue)}
+.sos .t{flex:1;font-size:13px;line-height:1.35}
+.sos .t small{display:block;color:var(--ink-3);font-size:11.5px}
+.sos button{font-size:12px;font-weight:600;border-radius:999px;padding:7px 12px;background:var(--red-soft);color:var(--red)}
+.sos button.g{background:var(--tint);color:var(--blue)}
+
+/* map */
+.map{position:relative;background:var(--map);border-radius:18px;overflow:hidden;margin-top:10px}
+.map svg{display:block;width:100%;height:auto}
+.map .legend{display:flex;flex-wrap:wrap;gap:10px;padding:8px 12px;background:var(--paper);font-size:11px;color:var(--ink-2)}
+.map .legend span{display:inline-flex;align-items:center;gap:5px}
+.map .legend i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.pulse{transform-box:fill-box;transform-origin:center;animation:pulse 2s ease-out infinite}
+@keyframes pulse{0%{transform:scale(1);opacity:.55}100%{transform:scale(2.4);opacity:0}}
+.dotbtn{cursor:pointer}
+.locard{background:var(--paper);border-radius:16px;padding:12px 14px;margin-top:10px;font-size:12.5px;color:var(--ink-2);line-height:1.45}
+.locard b{display:block;font-size:14px;color:var(--ink)}
+.src{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.src div{display:flex;gap:8px;align-items:flex-start}
+.src i{width:18px;height:18px;border-radius:50%;flex:none;display:grid;place-items:center;font-style:normal;font-size:10px;font-weight:700;color:var(--on)}
+
+/* leader */
+.otp{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:8px}
+.otp span{height:50px;border-radius:12px;background:var(--paper);border:1.5px solid var(--line);display:grid;place-items:center;font-family:var(--display);font-size:20px;font-weight:700;transition:border-color .2s}
+.otp span.f{border-color:var(--blue)}
+.ok-note{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ok);font-weight:600;margin-top:8px}
+.lh .hi{font-size:12.5px;color:var(--ink-3)}
+.lh h3{font-family:var(--display);font-size:22px;font-weight:700;letter-spacing:-.015em;margin-top:2px}
+.lh .m{font-size:12.5px;color:var(--ink-2);margin-top:2px}
+.brief{margin-top:12px;background:var(--ink);color:var(--paper);border-radius:18px;padding:14px 16px}
+.brief .ai-tag{background:rgba(255,255,255,.14);color:var(--paper)}
+.brief p{font-size:13.5px;line-height:1.5;margin-top:9px}
+.brief .acts{display:flex;gap:12px;margin-top:10px}
+.brief .acts button{font-size:12px;font-weight:600;color:var(--sky);display:inline-flex;align-items:center;gap:4px}
+.brief .acts svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2}
+.sec{display:flex;justify-content:space-between;align-items:center;margin:16px 0 8px;font-size:14px;font-weight:700}
+.sec span{font-size:12px;font-weight:500;color:var(--ink-3)}
+.alert{background:var(--paper);border-radius:16px;padding:12px 14px;margin-bottom:8px;display:flex;gap:10px;align-items:center;border-left:4px solid var(--warn)}
+.alert.bad{border-left-color:var(--red)} .alert.req{border-left-color:var(--blue)} .alert.off{border-left-color:var(--grey)}
+.alert .t{flex:1;font-size:12.5px;line-height:1.4;color:var(--ink-2)}
+.alert .t b{display:block;font-size:13.5px;color:var(--ink)}
+.alert .t em{font-style:normal;color:var(--blue);font-weight:600}
+.alert .bt{display:flex;flex-direction:column;gap:6px}
+.pill{background:var(--blue);color:var(--on);font-size:12px;font-weight:600;border-radius:999px;padding:8px 12px;white-space:nowrap;transition:background .15s}
+.pill:hover{background:var(--blue-2)}
+.pill.ghost{background:var(--soft);color:var(--ink-2)}
+.pill.red{background:var(--red-soft);color:var(--red)}
+.members{background:var(--paper);border-radius:16px;padding:2px 14px}
+.mem{border-bottom:1px solid var(--line)}
+.mem:last-child{border-bottom:0}
+.mem-row{display:flex;align-items:center;gap:10px;padding:9px 0;width:100%;text-align:start}
+.mem .n{flex:1;min-width:0}
+.mem .n b{display:block;font-size:13.5px;font-weight:600}
+.mem .n small{font-size:11.5px;color:var(--ink-3)}
+.mem-acts{display:flex;gap:6px;padding:0 0 10px 46px;flex-wrap:wrap}
+.mem-acts p{font-size:12.5px;color:var(--ink-2);width:100%}
+.bar2{height:4px;background:var(--line);border-radius:2px;margin-top:5px;overflow:hidden}
+.bar2 i{display:block;height:100%;background:var(--blue);border-radius:2px;transition:transform .5s;transform-origin:left}
+.bar2.low i{background:var(--warn)}
+.tag{font-size:11px;font-weight:600;border-radius:999px;padding:4px 8px;white-space:nowrap}
+.tag.ok{background:var(--tint);color:var(--blue)} .tag.low{background:var(--warn-soft);color:var(--warn)} .tag.bad{background:var(--red-soft);color:var(--red)} .tag.inv,.tag.off{background:var(--soft);color:var(--ink-3)}
+.mem.new{animation:flash 1.6s ease-out}
+@keyframes flash{0%{background:var(--tint)}100%{background:transparent}}
+.invite{display:flex;gap:14px;align-items:center;background:var(--paper);border-radius:18px;padding:14px}
+.invite svg{width:84px;height:84px;flex:none}
+.invite .t{flex:1;font-size:12.5px;color:var(--ink-2);line-height:1.45}
+.invite .t b{display:block;font-size:15px;color:var(--ink)}
+.invite code{font-family:var(--display);font-weight:800;font-size:16px;color:var(--blue);letter-spacing:.04em}
+.qr-big{background:var(--paper);border-radius:22px;padding:22px;margin-top:16px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.qr-big svg{width:190px;height:190px}
+.qr-big code{font-family:var(--display);font-weight:800;font-size:22px;color:var(--blue);letter-spacing:.06em}
+.casec{background:var(--paper);border-radius:16px;padding:12px 14px;margin-bottom:8px}
+.casec .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.casec .top b{font-size:13.5px}
+.casec .who{font-size:12px;color:var(--ink-3);margin-top:2px}
+.casec .sum{margin-top:8px;font-size:12.5px;line-height:1.45;color:var(--ink-2);background:var(--soft);border-radius:10px;padding:8px 10px}
+.casec .sum span{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:var(--blue);margin-bottom:3px}
+.owner{display:flex;gap:4px;margin-top:9px}
+.owner span{flex:1;font-size:10.5px;text-align:center;padding:5px 2px;border-radius:6px;background:var(--soft);color:var(--ink-3)}
+.owner span.on{background:var(--blue);color:var(--on);font-weight:600}
+.toast{position:absolute;left:14px;right:14px;top:52px;z-index:5;background:var(--ink);color:var(--paper);border-radius:16px;padding:11px 14px;font-size:13px;line-height:1.4;box-shadow:0 10px 24px rgba(0,0,0,.25);animation:drop .35s ease-out}
+.toast b{display:block;font-size:13.5px}
+
+/* log */
+.log{width:330px;flex:none;background:var(--paper);border-radius:22px;padding:18px 18px 14px;align-self:stretch;max-height:772px;display:flex;flex-direction:column;margin-top:31px}
+.log h2{font-family:var(--display);font-size:18px;font-weight:700;display:flex;align-items:center;gap:8px}
+.mode{font-size:12.5px;color:var(--ink-2);margin-top:6px;line-height:1.45}
+.mode b{color:var(--ok)} .mode b.off{color:var(--warn)}
+.log ol{list-style:none;margin-top:12px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:8px}
+.log li{font-size:12.5px;line-height:1.45;padding:9px 11px;border-radius:12px;background:var(--soft);color:var(--ink-2)}
+.log li b{display:block;font-size:11.5px;color:var(--ink);margin-bottom:2px}
+.log li.ai{background:var(--tint)} .log li.ai b{color:var(--blue)}
+.log li.tool{background:var(--ok-soft)} .log li.tool b{color:var(--ok)}
+.log li.ml{background:var(--warn-soft)} .log li.ml b{color:var(--warn)}
+.log li.loc{background:#E7E1F7} .log li.loc b{color:#5B3FA8}
+.legend-t{font-size:11.5px;color:var(--ink-3);border-top:1px solid var(--line);padding-top:10px;margin-top:10px;line-height:1.45}
+
+
+/* pitch mode */
+.pitch-btn{font-size:14px;font-weight:600;color:var(--on);background:var(--blue);padding:8px 14px;border-radius:999px}
+.pitch-btn:hover{background:var(--blue-2)}
+.pbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:min(920px,94vw);z-index:20;background:var(--ink);color:var(--paper);border-radius:22px;padding:16px 20px;display:flex;gap:18px;align-items:center;box-shadow:0 18px 40px rgba(11,31,58,.35)}
+.pbar[hidden]{display:none}
+.pbar .ps{font-family:var(--display);font-size:13px;font-weight:700;color:var(--sky);white-space:nowrap}
+.pbar .pt{flex:1;min-width:0}
+.pbar .pt b{display:block;font-family:var(--display);font-size:18px;font-weight:700}
+.pbar .pt p{font-size:14px;line-height:1.45;opacity:.88;margin-top:2px}
+.pbar .pa{display:flex;gap:8px;flex:none}
+.pbar .pa button{font-size:14px;font-weight:600;border-radius:999px;padding:10px 16px;background:rgba(255,255,255,.12);color:var(--paper)}
+.pbar .pa button.next{background:var(--sky);color:var(--ink)}
+.pbar .pa button[disabled]{opacity:.55;cursor:wait}
+body.pitching .stage{padding-bottom:150px}
+@media (max-width:700px){.pbar{flex-direction:column;align-items:stretch}}
+@media (max-width:860px){.log{width:100%;max-width:400px;margin-top:0;max-height:none}.seg{margin-left:0}}
+@media (max-width:420px){.phone{width:100%;height:760px;border-radius:44px;padding:8px}.stage{padding:16px 10px}}
+/* ---------- personal + accessibility settings (per phone) ---------- */
+.scr{color:var(--ink)}
+.scr[data-theme="dark"]{--ink:#E8EEF7;--ink-2:#B7C4D6;--ink-3:#8C9DB4;--bg:#0C1322;--paper:#172238;--line:#2B3A57;--soft:#1D2A43;--tint:#223A66;--blue:#3D6FD6;--blue-2:#82A9F5;--sky:#6CC6F2;--warn:#E3A43C;--warn-soft:#3A2C12;--red:#EC7B62;--red-soft:#3E201A;--ok:#45B880;--ok-soft:#163423;--grey:#7D8DA5}
+.scr[data-theme="dark"] .map svg,.scr[data-theme="dark"] .kmap svg{filter:invert(.88) hue-rotate(180deg) saturate(1.2)}
+.scr[data-contrast="more"]{--ink:#000;--ink-2:#111;--ink-3:#2A2A2A;--line:#4A4A4A;--blue:#0B3A94;--warn:#8A5300;--red:#8F2A14;--ok:#0D5C38}
+.scr[data-theme="dark"][data-contrast="more"]{--ink:#FFF;--ink-2:#F2F4F8;--ink-3:#D4DBE6;--bg:#000;--paper:#0E1420;--line:#8A97AB;--blue:#2E5FCB;--blue-2:#A8C4FF;--warn:#FFC266;--red:#FF9A85;--ok:#6EE0A6}
+.scr[data-contrast="more"] :is(.panel,.card,.set,.plan,.members,.casec,.kpi,.alert,.chip,.lang,.input,.sos,.locard,.invite){border:1.5px solid var(--line)}
+.scr[data-vision="rg"]{--ok:#0072B2;--ok-soft:#D6E9F5;--warn:#C17A00;--warn-soft:#FBEBCB;--red:#7A2E0E;--red-soft:#F1DCD2}
+.scr[data-vision="by"]{--ok:#0E7C66;--ok-soft:#D3EFE8;--warn:#C2337E;--warn-soft:#F8DDEB;--red:#A8201A;--red-soft:#F6D8D5;--sky:#3BA7A0}
+.scr[data-vision="mono"]{filter:grayscale(1)}
+.scr:not([data-vision="none"]) .tag.ok::before{content:"✓ "}
+.scr:not([data-vision="none"]) .tag.low::before{content:"! "}
+.scr:not([data-vision="none"]) .tag.bad::before{content:"✕ "}
+.scr:not([data-vision="none"]) .bars .col i.warn{background-image:repeating-linear-gradient(45deg,transparent 0 3px,rgba(255,255,255,.45) 3px 5px)}
+.scr:not([data-vision="none"]) .bars .col i.bad{background-image:repeating-linear-gradient(-45deg,transparent 0 2px,rgba(255,255,255,.6) 2px 4px)}
+.scr .body{zoom:var(--tz,1)}
+.scr.bold .body :is(p,span,small,label,li,em,div,button,input){font-weight:600}
+.scr.space .body :is(p,small,span,li,div,label){line-height:1.6;letter-spacing:.02em;word-spacing:.1em}
+.scr.calm *,.scr.calm *::before,.scr.calm *::after{animation:none!important;transition:none!important}
+.gear{position:absolute;top:2px;right:0;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--ink-2);background:var(--paper)}
+.gear svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+.gear:hover{color:var(--blue)}
+.lh{position:relative}
+.sgh{font-size:13px;font-weight:700;color:var(--ink-2);margin:18px 2px 6px}
+.opt{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:3px;margin-top:8px;gap:2px}
+.opt button{font-size:12.5px;font-weight:600;color:var(--ink-2);border-radius:9px;padding:8px 4px;transition:background .15s,color .15s}
+.opt button[aria-pressed="true"]{background:var(--paper);color:var(--blue);box-shadow:0 1px 3px rgba(11,31,58,.15)}
+.opt button:hover{color:var(--blue)}
+.sbox{background:var(--paper);border-radius:16px;padding:12px 14px;margin-top:8px}
+.sbox .t{font-size:12.5px;color:var(--ink-2);line-height:1.4}
+.sbox .t b{display:block;font-size:14px;color:var(--ink)}
+.vis{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.vis button{display:flex;align-items:center;gap:10px;text-align:start;border:1.5px solid var(--line);border-radius:12px;padding:9px 11px;font-size:12.5px;color:var(--ink-2);background:var(--paper);transition:border-color .15s}
+.vis button b{display:block;font-size:13.5px;color:var(--ink)}
+.vis button[aria-pressed="true"]{border-color:var(--blue)}
+.vis button:hover{border-color:var(--ink-3)}
+.vis .rad{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center}
+.vis button[aria-pressed="true"] .rad{border-color:var(--blue)}
+.vis button[aria-pressed="true"] .rad::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--blue)}
+.prev{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.select{width:100%;margin-top:8px;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--ink)}
+.ai-note{display:flex;gap:8px;align-items:flex-start;background:var(--tint);color:var(--ink);border-radius:14px;padding:10px 12px;font-size:12.5px;line-height:1.45;margin-top:10px}
+.ai-note svg{width:16px;height:16px;flex:none;margin-top:1px}
+.bigact{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.bigact button{display:flex;align-items:center;gap:12px;background:var(--paper);border:1.5px solid var(--line);border-radius:18px;padding:18px 16px;font-size:17px;font-weight:700;text-align:start;transition:border-color .15s}
+.bigact button:hover{border-color:var(--blue)}
+.bigact button.sos-b{border-color:var(--red);color:var(--red)}
+.bigact svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.8;flex:none}
+/* ---------- coverage ---------- */
+.cov-here{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.cov-here div{background:var(--soft);border-radius:10px;padding:8px;font-size:12px;color:var(--ink-2)}
+.cov-here div.me{outline:1.5px solid var(--blue)}
+.cov-here b{display:block;font-size:13px;color:var(--ink)}
+.sig{display:inline-flex;align-items:flex-end;gap:2px;height:14px;margin-top:4px}
+.sig i{width:4px;border-radius:1px;background:var(--line)}
+.sig i:nth-child(1){height:4px}.sig i:nth-child(2){height:7px}.sig i:nth-child(3){height:10px}.sig i:nth-child(4){height:14px}
+.sig i.on{background:var(--blue)}
+.route{margin-top:12px}
+.route svg{display:block;width:100%;height:auto}
+.route .lg{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--ink-3);margin-top:4px}
+.route .lg i{display:inline-block;width:14px;height:6px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.cov-note{font-size:12.5px;color:var(--ink-2);line-height:1.45;margin-top:8px}
+.cov-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+/* ---------- family ---------- */
+.kid{background:var(--paper);border-radius:18px;padding:14px 16px;margin-top:10px}
+.kid-h{display:flex;align-items:center;gap:10px}
+.kid-h .av{width:40px;height:40px;border-radius:50%;background:var(--tint);color:var(--blue);display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+.kid-h .n{flex:1;min-width:0}
+.kid-h .n b{display:block;font-size:15px}
+.kid-h .n small{font-size:12px;color:var(--ink-3)}
+.kid .sub2{font-size:12.5px;color:var(--ink-2);line-height:1.45;margin-top:8px}
+.kid .lbl{font-size:12.5px;font-weight:700;color:var(--ink-2);margin-top:14px}
+.approw{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.approw:first-of-type{border-top:0}
+.approw .t{flex:1;font-size:14px;font-weight:600}
+.approw .t small{display:block;font-size:11.5px;font-weight:500;color:var(--ink-3)}
+.usebar{height:8px;border-radius:4px;background:var(--soft);overflow:hidden;margin-top:8px}
+.usebar i{display:block;height:100%;background:var(--blue);border-radius:4px;transform-origin:left}
+.usebar.over i{background:var(--warn)}
+.kid .req{background:var(--warn-soft);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:13px}
+.kid .req div{display:flex;gap:6px;margin-top:8px}
+.never{font-size:12px;color:var(--ink-3);line-height:1.45;margin-top:12px}
+.kidscr{position:absolute;inset:0;z-index:7;background:var(--bg);display:flex;flex-direction:column}
+.kidbar{flex:none;display:flex;align-items:center;justify-content:space-between;padding:8px 18px;background:var(--ink);color:var(--paper);font-size:12.5px;font-weight:600}
+.kidbar button{color:var(--paper);font-size:12.5px;font-weight:700;text-decoration:underline}
+.perm{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.4;padding:8px 0}
+.perm i{flex:none;width:20px;height:20px;border-radius:50%;background:var(--tint);display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:700;color:var(--blue)}
+.perm.no i{background:var(--soft);color:var(--ink-3)}
+.lock{display:flex;align-items:center;gap:10px;background:var(--paper);border-radius:14px;padding:10px 12px;margin-top:6px;font-size:14px;font-weight:600}
+.lock span{flex:1}
+.lock small{display:block;font-size:11.5px;font-weight:500;color:var(--ink-3)}
+/* ---------- smart picker: places + coverage ---------- */
+.step-h{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin-top:18px}
+.step-h i{width:22px;height:22px;border-radius:50%;background:var(--blue);color:var(--on);font-style:normal;font-size:12px;display:grid;place-items:center;flex:none}
+.locbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;background:var(--paper);border:1.5px dashed var(--blue);color:var(--blue);border-radius:14px;padding:12px;font-size:14px;font-weight:600;transition:background .15s}
+.locbtn:hover{background:var(--tint)}
+.locbtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
+.locbtn.done{border-style:solid;background:var(--tint)}
+.cities{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.cities button{font-size:13px;font-weight:600;border-radius:999px;padding:7px 12px;background:var(--paper);border:1.5px solid var(--line);color:var(--ink-2);transition:border-color .15s,background .15s}
+.cities button:hover{border-color:var(--ink-3)}
+.cities button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:var(--on)}
+.cities button.grp{border-style:dashed;border-color:var(--blue);color:var(--blue)}
+.cmx{background:var(--paper);border-radius:14px;padding:4px 12px;margin-top:10px}
+.cmx table{width:100%;border-collapse:collapse;font-size:12.5px}
+.cmx th{font-weight:600;color:var(--ink-3);text-align:center;padding:7px 2px 4px;font-size:12px}
+.cmx th:first-child,.cmx td:first-child{text-align:start}
+.cmx td{padding:6px 2px;border-top:1px solid var(--line);text-align:center}
+.cmx td:first-child{font-weight:600;color:var(--ink)}
+.cmx .sig{margin-top:0}
+.cmx .sig i.on.w{background:var(--warn)}
+.cmx .sig i.on.n{background:var(--red)}
+.pc{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:var(--ink-2)}
+.pc .sig{margin-top:0}
+.plan .pc span{min-width:0}
+.pc em{font-style:normal;color:var(--warn);font-weight:600}
+.scores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.scores div{background:var(--soft);border-radius:10px;padding:7px 8px;font-size:11px;color:var(--ink-3)}
+.scores b{display:block;font-size:14px;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="bar"><div class="bar-in">
+  <div class="brand" id="brand">Connected <small>Demo</small></div>
+  <div class="seg" role="group" aria-label="Choose view">
+    <button data-view="visitor" aria-pressed="false">Visitor</button>
+    <button data-view="leader" aria-pressed="false">Group leader</button>
+    <button data-view="both" aria-pressed="true">Both</button>
+  </div>
+  <button class="pitch-btn" id="pitch">Pitch mode</button>
+  <button class="restart" id="restart">Restart demo</button>
+</div></header>
+
+<main class="stage" id="stage" data-view="both">
+  <section class="device" id="dev-visitor"><span class="device-cap">Visitor's phone</span><div class="phone"><div class="scr" id="v"></div></div></section>
+  <section class="device" id="dev-leader"><span class="device-cap">Group leader's phone</span><div class="phone"><div class="scr" id="l"></div></div></section>
+  <aside class="log" aria-label="What the AI is doing">
+    <h2><span id="logspark"></span>What the AI is doing</h2>
+    <p class="mode" id="mode">Checking for live AI…</p>
+    <ol id="log"></ol>
+    <p class="legend-t">Blue: AI model. Green: an action the AI took. Orange: forecast model. Purple: location. Plans, prices, people, places and phone numbers are sample data, except the emergency numbers, which are real.</p>
+  </aside>
+</main>
+<div class="pbar" id="pbar" hidden role="region" aria-label="Pitch mode"><span class="ps" id="pstep"></span><div class="pt"><b id="ptitle"></b><p id="ptext"></p></div><div class="pa"><button id="pexit">Exit</button><button id="pagain">Start over</button><button class="next" id="pnext">Next</button></div></div>
+<noscript><p style="padding:24px;text-align:center">This demo needs JavaScript to run.</p></noscript>
+
+<script>
+"use strict";
+{
+/* ================= helpers ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const clock = () => new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
+const dirOf = t => /[֐-ࣿ]/.test(t) ? ' class="rtl" dir="rtl"' : "";
+const gb = x => (Math.round(x * 10) / 10).toString().replace(/\.0$/, "") + " GB";
+const r1 = x => Math.round(x * 10) / 10;
+const initials = n => n.split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
+const first = n => n.split(" ")[0];
+let logoN = 0;
+const OPS = {
+  connected:{id:"connected", name:"Connected", app:"Connected", c1:"#1747A6", c2:"#2B63D1", sky:"#5BC0F0", tint:"#DCE8FB"},
+  falak:{id:"falak", name:"Falak Telecom", app:"Falak Connect", c1:"#0F766E", c2:"#14907F", sky:"#5EE0C8", tint:"#D5F3EE"},
+  najm:{id:"najm", name:"Najm Mobile", app:"Najm Care", c1:"#6D28D9", c2:"#7C3AED", sky:"#C4A7FF", tint:"#EDE5FF"}
+};
+let OP = OPS.connected;
+function logo(c1 = OP.c1, c2 = OP.sky) {
+  const i = "lg" + (++logoN);
+  const pin = "M50 67 C44 59 35 49 35 38 A15 15 0 1 1 65 38 C65 49 56 59 50 67 Z M50 32 A6 6 0 1 0 50 44 A6 6 0 1 0 50 32 Z";
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="L${i}"><rect width="50" height="100"/></clipPath><clipPath id="R${i}"><rect x="50" width="50" height="100"/></clipPath></defs><path d="M24 16 V50 A26 26 0 0 0 76 50 V16" fill="none" stroke="${c1}" stroke-width="15" stroke-linecap="round" clip-path="url(#L${i})"/><path d="M24 16 V50 A26 26 0 0 0 76 50 V16" fill="none" stroke="${c2}" stroke-width="15" stroke-linecap="round" clip-path="url(#R${i})"/><path d="${pin}" fill="${c2}" fill-rule="evenodd" clip-path="url(#L${i})"/><path d="${pin}" fill="${c1}" fill-rule="evenodd" clip-path="url(#R${i})"/></svg>`;
+}
+function qrSVG(seed) {
+  let h = 2166136261; for (const c of seed) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  const rnd = () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return (h >>> 0) / 4294967296; };
+  const N = 25; let cells = "";
+  const finder = (x, y) => (x >= 0 && x < 7 && y >= 0 && y < 7);
+  const inF = (x, y) => finder(x, y) || finder(x - (N - 7), y) || finder(x, y - (N - 7));
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!inF(x, y) && rnd() > .52) cells += `M${x} ${y}h1v1h-1z`;
+  const f = (x, y) => `<rect x="${x}" y="${y}" width="7" height="7" fill="#0B1F3A"/><rect x="${x + 1}" y="${y + 1}" width="5" height="5" fill="#fff"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" fill="#0B1F3A"/>`;
+  return `<svg viewBox="-1 -1 27 27" aria-label="Group QR code"><rect x="-1" y="-1" width="27" height="27" fill="#fff"/><path d="${cells}" fill="#0B1F3A"/>${f(0, 0)}${f(N - 7, 0)}${f(0, N - 7)}</svg>`;
+}
+const SPARK = `<svg class="spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.2 6.3 6.3 2.2-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-2.2z" fill="#2B63D1"/><path d="M19 15.5l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z" fill="#5BC0F0"/></svg>`;
+const SPARK_W = SPARK.replace(/#2B63D1/g, "#FFFFFF");
+const MIC = `<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>`;
+const SPEAK = `<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>`;
+const CAM = `<svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>`;
+const DOTS = `<span class="dots"><i></i><i></i><i></i></span>`;
+const ICON = {
+  home: `<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/></svg>`,
+  chat: `<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8"/></svg>`,
+  kit: `<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M12 11v5M9.5 13.5h5"/></svg>`,
+  dash: `<svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="4" rx="1.5"/><rect x="13" y="10" width="7" height="10" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/></svg>`,
+  map: `<svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>`,
+  people: `<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15 14c3 0 6 1.5 6 4.5"/></svg>`,
+  family: `<svg viewBox="0 0 24 24"><circle cx="8" cy="7" r="3"/><circle cx="17" cy="9.5" r="2.2"/><path d="M2.5 20c0-3.6 2.5-6 5.5-6s5.5 2.4 5.5 6M13.5 20c.3-2.6 1.7-4.5 3.5-4.5s3.2 1.9 3.5 4.5"/></svg>`,
+  gear: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>`,
+  wifi: `<svg viewBox="0 0 24 24"><path d="M3 9a13 13 0 0 1 18 0M6 12.5a8.5 8.5 0 0 1 12 0M9 16a4 4 0 0 1 6 0"/><circle cx="12" cy="19" r="1"/></svg>`,
+  pin: `<svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>`,
+  sos: `<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>`,
+  cases: `<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 10h8M8 14h5"/></svg>`
+};
+const tnow = () => S.night ? "3:12" : "9:41";
+const status = () => `<div class="island"></div><div class="sb"><span>${tnow()}</span><span class="r">${S.offline ? "<em>No data</em>" : ""}<i></i></span></div>`;
+const statusL = () => `<div class="island"></div><div class="sb"><span>${tnow()}</span><span class="r"><i></i></span></div>`;
+
+/* ================= demo data ================= */
+const LANGS = [
+  {id:"English", native:"English"}, {id:"Urdu", native:"اردو"}, {id:"Malay", native:"Bahasa Melayu"}, {id:"Indonesian", native:"Bahasa Indonesia"},
+  {id:"Turkish", native:"Türkçe"}, {id:"Bengali", native:"বাংলা"}, {id:"Hausa", native:"Hausa"}, {id:"Arabic", native:"العربية"}
+];
+const COS = {stc:"STC", mobily:"Mobily", zain:"Zain"};
+const coName = id => COS[id] || id;
+const PLANS = [
+  {id:"stc7", op:"stc", name:"Visitor 7", days:7, gb:10, min:60, price:55},
+  {id:"stc15", op:"stc", name:"Visitor 15", days:15, gb:30, min:120, price:95},
+  {id:"stc30", op:"stc", name:"Visitor 30", days:30, gb:80, min:250, price:160},
+  {id:"mob7", op:"mobily", name:"Visitor 7", days:7, gb:12, min:50, price:50},
+  {id:"mob14", op:"mobily", name:"Visitor 14", days:14, gb:25, min:100, price:85},
+  {id:"mob30", op:"mobily", name:"Visitor 30", days:30, gb:70, min:200, price:150},
+  {id:"zain7", op:"zain", name:"Visitor 7", days:7, gb:10, min:40, price:45},
+  {id:"zain14", op:"zain", name:"Visitor 14", days:14, gb:30, min:100, price:90},
+  {id:"zain28", op:"zain", name:"Visitor 28", days:28, gb:60, min:180, price:140}
+];
+const planLabel = p => `${coName(p.op)} ${p.name}`;
+const PACKS = {3:9, 5:15, 10:25, 20:45};
+const HOTEL = {name:"Al-Noor Hotel, Ibrahim Al-Khalil St.", ar:"فندق النور، شارع إبراهيم الخليل", dist:"650 m", walk:"8 min"};
+const LEADER_PHONE = "+966 55 123 4567";
+const EMERGENCY = [
+  {n:"911", t:"Unified emergency", d:"Police, ambulance, fire in Makkah, Madinah, Riyadh and the Eastern Province", red:true},
+  {n:"997", t:"Ambulance", d:"Saudi Red Crescent, anywhere in Saudi Arabia", red:true},
+  {n:"998", t:"Civil Defense", d:"Fire, floods and rescue", red:true},
+  {n:"999", t:"Police", d:"Outside the 911 regions", red:true},
+  {n:"1966", t:"Ministry of Hajj and Umrah", d:"Help for pilgrims in 11 languages, 24/7, from a Saudi SIM", red:false}
+];
+const TRIP_EXAMPLES = {
+  Urdu: "میں عمرہ کے لیے 12 دن یہاں ہوں، ہر رات گھر والوں کو ویڈیو کال کرتا ہوں",
+  English: "12 days for Umrah, I video call my family every night",
+  Malay: "Saya di sini 7 hari untuk umrah, guna WhatsApp dan peta sahaja",
+  Turkish: "Hac için 3 hafta buradayım, ailemle her gün görüntülü konuşuyorum"
+};
+/* sample coverage by place, 0 to 4 bars, demo data only */
+const PLACES = [
+  {id:"makkah", name:"Makkah", stc:3, mobily:4, zain:3}, {id:"madinah", name:"Madinah", stc:4, mobily:3, zain:3},
+  {id:"road", name:"Makkah to Madinah road", short:"Madinah road", stc:3, mobily:1, zain:1}, {id:"jeddah", name:"Jeddah", stc:4, mobily:4, zain:4},
+  {id:"taif", name:"Taif", stc:3, mobily:3, zain:2}, {id:"riyadh", name:"Riyadh", stc:4, mobily:4, zain:4},
+  {id:"alula", name:"AlUla", stc:3, mobily:1, zain:2}, {id:"abha", name:"Abha", stc:3, mobily:2, zain:2}];
+const GROUP_ROUTE = ["makkah", "road", "madinah"];
+const place = id => PLACES.find(x => x.id === id);
+const pShort = p => p.short || p.name;
+function covFor(op, ids) {
+  const list = (ids || []).map(place).filter(Boolean);
+  if (!list.length) return null;
+  const vals = list.map(x => x[op]), min = Math.min(...vals);
+  return {avg:vals.reduce((a, b) => a + b, 0) / vals.length, min, weak:list.filter(x => x[op] <= 1).map(pShort)};
+}
+const sig4 = n => `<span class="sig" aria-label="${n} of 4 bars">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? "on " + (n <= 1 ? "n" : n === 2 ? "w" : "") : ""}"></i>`).join("")}</span>`;
+const HELP_ONLINE = ["میرا انٹرنیٹ بند ہو گیا ہے", "Buy me 10 GB", "I got a new phone, move my eSIM", "Internet saya tidak berfungsi", "Remind me before my data runs out", "The text is too small, I can't read it"];
+const HELP_OFFLINE = ["Buy 5 GB for me", "Send my location to my leader", "How do I get back to my hotel?", "I need an ambulance"];
+const OTHERS = 35;
+const OTHER_DOTS = [[12,20],[18,34],[26,16],[34,40],[63,18],[82,40],[86,58],[76,74],[64,80],[36,82],[14,52],[90,26],[48,14],[30,62]];
+
+function seed() {
+  return {
+    lang:"Urdu", name:"Ahmed Raza", code:"NOOR-42",
+    v:"welcome", vTab:"home", scanDone:false,
+    trip:"", cities:[], locBusy:false, locCity:null, planBusy:false, planResult:null, plan:null, act:0, coFilter:"all", switching:false,
+    phoneLocked:false, offline:false, balance:120,
+    chat:[], chatBusy:false, draft:"", notif:null, did:[], autoRule:{on:true, below:1, add:3},
+    l:"login", lTab:"overview", otp:0, briefText:"", briefBusy:false, sel:null, open:null, confirmRemove:null,
+    approval:true, joinReq:null, pool:120, auto:true, requests:[], toast:null,
+    cases:[{id:"CN-4790", member:"Rahim Uddin", title:"SIM is off", status:"provider", time:"Yesterday",
+      summary:"Phone is locked to his home carrier, so the Saudi eSIM cannot install. A physical SIM was requested from the telecom provider."}],
+    members:[
+      {id:"fatima", op:"stc", name:"Fatima Bibi", lang:"Urdu", left:6.2, total:10, daily:.9, sim:"on", loc:{x:46,y:62,src:"live"}},
+      {id:"yusuf", op:"zain", name:"Yusuf Hassan", lang:"Hausa", left:.4, total:10, daily:.8, sim:"on", loc:{x:68,y:36,src:"live"}},
+      {id:"siti", op:"mobily", name:"Siti Aminah", lang:"Malay", left:7.8, total:10, daily:.6, sim:"on", loc:{x:58,y:66,src:"live"}},
+      {id:"rahim", op:"stc", name:"Rahim Uddin", lang:"Bengali", left:0, total:10, daily:.7, sim:"off", loc:{x:20,y:72,src:"last",ago:"2 h"}},
+      {id:"mehmet", op:"zain", name:"Mehmet Kaya", lang:"Turkish", left:1.3, total:10, daily:1.1, sim:"on", loc:{x:74,y:58,src:"live"}},
+      {id:"omar", op:"zain", name:"Omar Raza", lang:"Urdu", kid:true, age:14, left:3.1, total:10, daily:1.4, sim:"on", loc:{x:57,y:51,src:"live"}},
+      {id:"maryam", op:"zain", name:"Maryam Raza", lang:"Urdu", kid:true, age:11, left:5.2, total:10, daily:.6, sim:"on", loc:{x:43,y:52,src:"live"}},
+      {id:"aisha", op:"mobily", name:"Aisha Bello", lang:"Hausa", left:5.5, total:10, daily:.5, sim:"on", loc:{x:14,y:42,src:"live"}}
+    ],
+    fam:{omar:{st:"none", limit:2, apps:{}, bed:false, req:null}, maryam:{st:"none", limit:1, apps:{}, bed:false, req:null}}, kidView:null, covCo:null, leftCity:false,
+    log:[], caseN:4821, flash:null, weekFixed:11, weekTotal:13
+  };
+}
+let S = seed();
+
+/* ================= coverage (sample data) ================= */
+// strength 0 none, 1 weak, 2 good, 3 strong. Sample numbers for the demo, not real coverage.
+const HERE = {name:"around Masjid al-Haram", stc:3, mobily:4, zain:3, note:"Crowds at prayer times slow every network here"};
+const ROUTE = {from:"Makkah", to:"Madinah", km:450, legs:[
+  {a:0, b:40, stc:3, mobily:3, zain:3}, {a:40, b:150, stc:3, mobily:2, zain:2}, {a:150, b:230, stc:2, mobily:1, zain:0},
+  {a:230, b:330, stc:1, mobily:0, zain:1}, {a:330, b:420, stc:3, mobily:2, zain:2}, {a:420, b:450, stc:3, mobily:3, zain:3}]};
+const covColor = v => v >= 2 ? "var(--ok)" : v === 1 ? "var(--warn)" : "var(--red)";
+function gapOf(op) {
+  let none = 0, weak = 0, first = null;
+  ROUTE.legs.forEach(l => { if (l[op] === 0) { none += l.b - l.a; if (first === null) first = l.a; } else if (l[op] === 1) { weak += l.b - l.a; if (first === null) first = l.a; } });
+  return {none, weak, first, mins:Math.round((none + weak) / 90 * 60)};
+}
+const bestOp = () => Object.keys(COS).map(op => [op, ROUTE.legs.reduce((t, l) => t + l[op] * (l.b - l.a), 0)]).sort((a, b) => b[1] - a[1])[0][0];
+const sigBars = n => `<span class="sig" aria-label="${n} of 4 bars">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</span>`;
+function routeSVG(op) {
+  const W = 300, x = k => 10 + k / ROUTE.km * (W - 20);
+  const segs = ROUTE.legs.map(l => `<rect x="${x(l.a)}" y="16" width="${x(l.b) - x(l.a) - 1}" height="10" rx="2" style="fill:${covColor(l[op])}" ${l[op] === 0 ? 'opacity=".9"' : ""}/>${l[op] === 0 ? `<path d="M${x(l.a) + 3} 21h${x(l.b) - x(l.a) - 7}" stroke="#fff" stroke-width="1.4" stroke-dasharray="3 3"/>` : ""}`).join("");
+  const you = S.leftCity ? x(60) : x(2);
+  return `<svg viewBox="0 0 ${W} 50" role="img" aria-label="${coName(op)} signal on the road from Makkah to Madinah">${segs}
+    <circle cx="${you}" cy="21" r="6" style="fill:var(--blue)" stroke="#fff" stroke-width="2"/>
+    <text x="10" y="42" font-size="10" style="fill:var(--ink-2)">${ROUTE.from}</text><text x="${W - 10}" y="42" font-size="10" text-anchor="end" style="fill:var(--ink-2)">${ROUTE.to}, ${ROUTE.km} km</text>
+    <text x="${you}" y="10" font-size="9" text-anchor="middle" font-weight="700" style="fill:var(--blue)">You</text></svg>`;
+}
+function coveragePanel() {
+  const myOp = me().op || "stc", op = S.covCo || myOp, g = gapOf(myOp), best = bestOp(), bg = gapOf(best);
+  const hereBest = Object.keys(COS).sort((a, b) => HERE[b] - HERE[a])[0];
+  const advice = g.none + g.weak === 0 ? `${coName(myOp)} covers the whole road to Madinah.`
+    : `On tomorrow's road to Madinah, ${coName(myOp)} has ${g.none ? `no signal for about ${g.none} km` : ""}${g.none && g.weak ? " and " : ""}${g.weak ? `weak signal for about ${g.weak} km` : ""}, roughly ${g.mins} minutes on the bus.${best !== myOp ? ` ${coName(best)} is the strongest on this road${bg.none ? "" : " and never fully drops"}.` : ""}`;
+  return `<div class="panel"><div class="ph"><b>${SPARK} Coverage</b><span>Sample data</span></div>
+    <p class="cov-note" style="margin-top:4px">Right now, ${HERE.name}. ${HERE.note}. ${coName(hereBest)} is strongest here at the moment.</p>
+    <div class="cov-here">${Object.keys(COS).map(o => `<div class="${o === myOp ? "me" : ""}"><b>${coName(o)}${o === myOp ? " (yours)" : ""}</b>${sigBars(HERE[o])}</div>`).join("")}</div>
+    <div class="route">${routeSVG(op)}
+      <div class="lg"><span><i style="background:var(--ok)"></i>Good</span><span><i style="background:var(--warn)"></i>Weak</span><span><i style="background:var(--red)"></i>No signal</span></div></div>
+    <div class="filt" role="group" aria-label="Show company">${Object.keys(COS).map(o => `<button data-cov="${o}" aria-pressed="${o === op}">${coName(o)}</button>`).join("")}</div>
+    <p class="cov-note"><b>${esc(advice)}</b></p>
+    ${g.none + g.weak ? `<div class="cov-acts"><button class="pill" id="cov-prep">Get ready for the gap</button>${best !== myOp ? `<button class="pill ghost" id="switch-co">Compare ${coName(best)}</button>` : ""}</div>` : ""}</div>`;
+}
+function covPrep(fromNotif) {
+  const g = gapOf(me().op || "stc");
+  addDid("Saved the offline map for the road to Madinah");
+  addDid(`Messages you send in the gap will go out as soon as signal is back`);
+  addDid("Told Abdullah you'll be out of signal for about " + g.mins + " min");
+  log("tool", "Coverage prep", `Offline map saved, message queue on, leader told. Gap: km ${g.first} onward, about ${g.mins} min.`);
+  if (!fromNotif) notify({title:"Ready for the gap", text:`Offline map saved, your messages will wait and send when signal is back, and Abdullah knows you'll be out of signal for about ${g.mins} minutes. Emergency calls still work on any network.`, actions:[{label:"OK", fn:"dismiss"}]});
+  renderV(); renderL();
+}
+function leaveCity() {
+  const m = me(); if (S.offline || !m) return;
+  S.leftCity = true;
+  const op = m.op || "stc", g = gapOf(op), best = bestOp();
+  const onOp = S.members.filter(x => x.op === op && gapOf(x.op).none).length;
+  log("ml", "Coverage model", `GPS shows ${first(m.name)} leaving Makkah on the Madinah road. ${coName(op)} has no or weak signal from km ${g.first} for about ${g.mins} min. ${coName(best)} is strongest on this road.`);
+  notify({title:"You're leaving Makkah: weak signal ahead", text:`In about ${Math.round((g.first - 60) / 90 * 60)} minutes the road has ${g.none ? "no" : "weak"} ${coName(op)} signal for about ${g.mins} minutes. I saved the offline map, will hold your messages until signal is back, and told Abdullah.${best !== op ? ` ${coName(best)} is stronger here if you want a backup.` : ""}`,
+    actions:[{label:"OK", fn:"covOk"}, ...(best !== op ? [{label:`Compare ${coName(best)}`, fn:"covSwitch"}] : [])]});
+  covPrep(true);
+  if (onOp) showToast("Bus leaving Makkah", `${onOp} member${onOp > 1 ? "s" : ""} on ${coName(op)} will lose signal for about ${g.mins} min after km ${g.first}. Their messages will queue and send later.`);
+}
+
+/* ================= family sub-teams + parental controls ================= */
+const APPS = [["tiktok", "TikTok"], ["instagram", "Instagram"], ["snapchat", "Snapchat"], ["youtube", "YouTube"], ["games", "Online games"]];
+const KID_USE = {omar:{tiktok:1.1, instagram:.4, snapchat:.3, youtube:.3, games:.5, late:"most of TikTok after 11 PM"}, maryam:{tiktok:0, instagram:0, snapchat:.1, youtube:.5, games:.2, late:"mostly YouTube in the evening"}};
+const kidOf = id => S.members.find(m => m.id === id);
+const appName = id => (APPS.find(a => a[0] === id) || [id, id])[1];
+const usedToday = id => { const u = KID_USE[id], f = S.fam[id]; return Math.max(.2, APPS.reduce((t, [a]) => t + (f.apps[a] ? 0 : u[a] * .55), 0) + .3); };
+function famBlock(id, apps, on, by) {
+  const f = S.fam[id], k = kidOf(id);
+  apps.forEach(a => { if (APPS.some(x => x[0] === a)) f.apps[a] = on; });
+  log("tool", by === "ai" ? "Tool call: family_controls()" : "Parent setting", `${first(k.name)}: ${apps.map(appName).join(", ")} ${on ? "blocked on mobile data" : "allowed again"}. Enforced on the network, so it works on any phone.`);
+}
+function vFamily() {
+  const kids = Object.keys(S.fam);
+  const card = id => {
+    const k = kidOf(id), f = S.fam[id], u = KID_USE[id];
+    const head = `<div class="kid-h"><div class="av">${esc(initials(k.name))}</div><div class="n"><b>${esc(k.name)}</b><small>Age ${k.age}, ${esc(coName(k.op))}, in Al-Noor group</small></div>${f.st === "accepted" ? `<span class="tag ok">In my family</span>` : f.st === "invited" ? `<span class="tag low">Waiting</span>` : ""}</div>`;
+    if (f.st === "none" || f.st === "declined") return `<div class="kid">${head}<p class="sub2">${f.st === "declined" ? `${first(k.name)} declined. Talk to them and ask again.` : `${first(k.name)} is in your group. Add them to your family to manage their data and apps.`}</p><button class="btn" data-fam-invite="${id}" style="margin-top:10px">${f.st === "declined" ? "Ask again" : `Add ${first(k.name)} to my family`}</button></div>`;
+    if (f.st === "invited") return `<div class="kid">${head}<p class="sub2">Request sent. ${first(k.name)} sees exactly what you'll be able to do and chooses to accept or decline.</p><button class="btn ghost" data-kidview="${id}" style="margin-top:10px">Open ${first(k.name)}'s phone (demo)</button></div>`;
+    const used = usedToday(id), lim = f.limit, over = lim && used > lim * .8;
+    const top = Object.entries(u).filter(([a]) => a !== "late" && !f.apps[a]).sort((a, b) => b[1] - a[1])[0];
+    const insight = top && top[1] >= .8 ? `<div class="ai-note">${SPARK}<span>Yesterday ${esc(first(k.name))} used ${top[1]} GB on ${appName(top[0])}, ${esc(u.late)}. Block ${appName(top[0])} on data${f.bed ? "" : " and turn on bedtime"}?<br><button class="link" data-fam-ai="${id}" data-app="${top[0]}" style="margin-top:4px">Do it</button></span></div>` : "";
+    return `<div class="kid">${head}
+      <div class="lbl">Data today</div>
+      <p class="sub2" style="margin-top:2px">${gb(used)} used${lim ? ` of ${lim} GB daily limit` : ", no daily limit"}</p>
+      <div class="usebar ${over ? "over" : ""}"><i style="transform:scaleX(${lim ? Math.min(1, used / lim) : .3})"></i></div>
+      <div class="opt" role="group" aria-label="Daily limit">${[[1, "1 GB"], [2, "2 GB"], [3, "3 GB"], [0, "No limit"]].map(([v, l]) => `<button data-fam-limit="${id}" data-val="${v}" aria-pressed="${lim === v}">${l}</button>`).join("")}</div>
+      ${insight}
+      ${f.req ? `<div class="req"><b>${esc(first(k.name))} asks for 30 minutes of ${appName(f.req)}</b><div><button class="pill" data-fam-req="${id}" data-ok="1">Allow 30 min</button><button class="pill ghost" data-fam-req="${id}" data-ok="0">Not now</button></div></div>` : ""}
+      <div class="lbl">Block on mobile data</div>
+      ${APPS.map(([a, n]) => `<div class="approw"><div class="t">${n}<small>${f.apps[a] ? "Blocked, 0 GB" : `${u[a]} GB yesterday`}</small></div><button class="switch" role="switch" aria-checked="${!!f.apps[a]}" data-fam-app="${id}" data-app="${a}" aria-label="Block ${n}"></button></div>`).join("")}
+      <div class="set" style="background:var(--soft)"><div class="t"><b>Bedtime</b>No data from 11 PM to 6 AM</div><button class="switch" role="switch" aria-checked="${f.bed}" data-fam-bed="${id}" aria-label="Bedtime"></button></div>
+      <button class="link" data-kidview="${id}" style="margin-top:10px">See it on ${esc(first(k.name))}'s phone (demo)</button></div>`;
+  };
+  return `${status()}${offbar()}<div class="body">
+    <h1 class="h" style="margin-top:4px">My family</h1>
+    <p class="sub">A small team inside your big group. Add your children, and they accept or decline.</p>
+    ${kids.map(card).join("")}
+    <p class="never">Calls, maps, the Connected assistant and emergency numbers are never blocked. You can't read your children's messages; you only choose which apps use mobile data and how much.</p>
+  </div>${tabsV()}`;
+}
+function vKid() {
+  const id = S.kidView, k = kidOf(id), f = S.fam[id];
+  let body;
+  if (f.st === "invited") body = `<div class="hero-logo" style="margin-top:6px">${logo()}</div>
+    <h1 class="h2" style="margin-top:12px">Your father, Ahmed, wants to add you to his family</h1>
+    <p class="sub">You stay in Al-Noor group either way. If you accept, he can:</p>
+    <div style="margin-top:8px"><div class="perm"><i>✓</i>See how much data you use</div><div class="perm"><i>✓</i>Choose which apps can use mobile data</div><div class="perm"><i>✓</i>Set a daily data limit and a bedtime</div>
+    <p class="sub" style="margin-top:10px">He can't:</p><div class="perm no"><i>✕</i>Read your messages or see what you post</div><div class="perm no"><i>✕</i>Block calls, maps or emergency numbers</div></div>`;
+  else {
+    const blocked = APPS.filter(([a]) => f.apps[a]);
+    body = `<h1 class="h2" style="margin-top:6px">Family rules</h1><p class="sub">Set by your father, Ahmed.</p>
+      <div class="sbox" style="margin-top:12px"><div class="t"><b>${gb(usedToday(id))} used today</b>${f.limit ? `Daily limit ${f.limit} GB` : "No daily limit"}${f.bed ? ". No data from 11 PM to 6 AM." : ""}</div></div>
+      <div class="lbl" style="font-size:12.5px;font-weight:700;color:var(--ink-2);margin-top:14px">Not on mobile data</div>
+      ${blocked.length ? blocked.map(([a, n]) => `<div class="lock"><span>${n}<small>${f.req === a ? "Request sent to your father" : "Blocked on mobile data"}</small></span>${f.req === a ? "" : `<button class="pill ghost" data-kid-ask="${a}">Ask for 30 min</button>`}</div>`).join("") : `<p class="sub2" style="font-size:13px;color:var(--ink-2);margin-top:6px">Nothing is blocked.</p>`}
+      <p class="never">Calls, maps, the assistant and emergency numbers always work.</p>`;
+  }
+  return `<div class="kidscr">${status()}<div class="kidbar"><span>Demo: ${esc(first(k.name))}'s phone</span><button data-kidclose="1">Back to Ahmed</button></div>
+    <div class="body">${body}</div>
+    ${f.st === "invited" ? `<div class="foot" style="display:flex;gap:8px"><button class="btn ghost" data-kid-dec="1">Decline</button><button class="btn" data-kid-acc="1">Accept</button></div>` : ""}</div>`;
+}
+
+/* ================= personal + accessibility settings (one set per phone) ================= */
+const PREF0 = {theme:"auto", vision:"none", size:1, bold:false, contrast:false, calm:false, space:false, simple:false, aloud:false, alerts:true, shareLoc:true};
+const SIZES = [["Small", .9], ["Default", 1], ["Large", 1.15], ["Extra large", 1.3]];
+const VISION = [["none", "Standard colours", "Default palette"], ["rg", "Red-green colour blindness", "Protanopia and deuteranopia: blue and orange, plus symbols"],
+  ["by", "Blue-yellow colour blindness", "Tritanopia: teal and magenta, plus symbols"], ["mono", "Greyscale", "No colour at all; status shown by symbols and patterns"]];
+const mq = q => window.matchMedia ? matchMedia(q).matches : false;
+const fromPhone = {theme:mq("(prefers-color-scheme: dark)") ? "dark" : "auto", calm:mq("(prefers-reduced-motion: reduce)"), contrast:mq("(prefers-contrast: more)")};
+let P = {v:{...PREF0, ...fromPhone}, l:{...PREF0, ...fromPhone}};
+try { const saved = JSON.parse(localStorage.getItem("connected-prefs") || "null"); if (saved && saved.v && saved.l) P = {v:{...PREF0, ...saved.v}, l:{...PREF0, ...saved.l}}; } catch {}
+const savePrefs = () => { try { localStorage.setItem("connected-prefs", JSON.stringify(P)); } catch {} };
+const isDark = side => P[side].theme === "dark" || (P[side].theme === "auto" && (S.night || fromPhone.theme === "dark"));
+function applyPrefs(side, el) {
+  const p = P[side];
+  el.dataset.theme = isDark(side) ? "dark" : "light";
+  el.dataset.vision = p.vision;
+  el.dataset.contrast = p.contrast ? "more" : "normal";
+  el.style.setProperty("--tz", SIZES[p.size][1]);
+  el.classList.toggle("bold", p.bold); el.classList.toggle("calm", p.calm); el.classList.toggle("space", p.space);
+}
+function setPref(side, key, val, by) {
+  P[side][key] = val; savePrefs();
+  const who = side === "v" ? "Visitor" : "Leader";
+  const desc = {theme:`Appearance: ${val}`, vision:`Colour vision: ${(VISION.find(x => x[0] === val) || [])[1]}`, size:`Text size: ${SIZES[val] && SIZES[val][0]}`,
+    bold:`Bold text ${val ? "on" : "off"}`, contrast:`Higher contrast ${val ? "on" : "off"}`, calm:`Reduce motion ${val ? "on" : "off"}`, space:`Easier reading spacing ${val ? "on" : "off"}`,
+    simple:`Simple mode ${val ? "on" : "off"}`, aloud:`Read replies aloud ${val ? "on" : "off"}`, alerts:`Reminders and alerts ${val ? "on" : "off"}`, shareLoc:`Location sharing ${val ? "on" : "off"}`}[key];
+  if (!by) log("event", `${who} setting`, desc + ".");
+  renderV(); renderL();
+  return desc;
+}
+const optRow = (side, key, opts) => `<div class="opt" role="group">${opts.map(([v, label]) => `<button data-pref="${key}" data-side="${side}" data-val="${v}" aria-pressed="${String(P[side][key]) === String(v)}">${label}</button>`).join("")}</div>`;
+const tog = (side, key, title, text) => `<div class="set"><div class="t"><b>${title}</b>${text}</div><button class="switch" role="switch" aria-checked="${P[side][key]}" data-pref="${key}" data-side="${side}" data-val="toggle" aria-label="${title}"></button></div>`;
+function settingsScreen(side) {
+  const p = P[side], v = side === "v";
+  const auto = [fromPhone.theme === "dark" && "dark mode", fromPhone.calm && "reduced motion", fromPhone.contrast && "higher contrast"].filter(Boolean);
+  return `<div class="body">
+    <h1 class="h" style="margin-top:4px">Settings</h1>
+    <p class="sub">Personal and accessibility settings for this phone.</p>
+    <div class="ai-note">${SPARK}<span>${auto.length ? `I copied ${auto.join(" and ")} from your phone's own settings. ` : "I started from your phone's own settings. "}${v ? `You can also just tell the assistant, for example "make the text bigger" or "I'm colour blind", in any language.` : "Change anything below at any time."}</span></div>
+
+    <div class="sgh">Personal</div>
+    <div class="sbox"><div class="t"><b>Name</b>${esc(v ? me().name : "Abdullah (group leader)")}</div></div>
+    <div class="sbox"><div class="t"><b>Language</b>The app and the assistant use this language.</div>
+      <select class="select" data-langsel="${side}" aria-label="Language">${(v ? LANGS : LANGS.filter(l => ["English", "Arabic"].includes(l.id))).map(l => `<option value="${l.id}" ${(v ? S.lang : (P.l.lang || "English")) === l.id ? "selected" : ""}>${esc(l.native)}${l.native !== l.id ? " (" + l.id + ")" : ""}</option>`).join("")}</select></div>
+    ${v ? tog(side, "shareLoc", "Share my location with Abdullah", "Only your group leader sees it, and only during the trip.") : ""}
+    ${tog(side, "alerts", "Reminders and alerts", v ? "Before data runs out, before your plan ends, and when the group meets." : "Low data, offline members and join requests.")}
+
+    <div class="sgh">Display</div>
+    <div class="sbox"><div class="t"><b>Appearance</b>${p.theme === "auto" ? "Follows your phone, and turns dark at night." : p.theme === "dark" ? "Dark colours, easier on the eyes at night." : "Light colours."}</div>
+      ${optRow(side, "theme", [["light", "Light"], ["dark", "Dark"], ["auto", "Automatic"]])}</div>
+    <div class="sbox"><div class="t"><b>Text size</b>Makes every screen's text and buttons bigger.</div>
+      ${optRow(side, "size", SIZES.map(([l], i) => [i, l]))}</div>
+    ${tog(side, "bold", "Bold text", "Thicker letters that are easier to read.")}
+
+    <div class="sgh">Colour vision</div>
+    <div class="sbox"><div class="t"><b>Colour filter</b>Status never depends on colour alone. These modes also add symbols and patterns.</div>
+      <div class="vis">${VISION.map(([id, t, d]) => `<button data-pref="vision" data-side="${side}" data-val="${id}" aria-pressed="${p.vision === id}"><span class="rad"></span><span><b>${t}</b>${d}</span></button>`).join("")}</div>
+      <div class="prev" aria-label="Preview"><span class="tag ok">Has data</span><span class="tag low">Running low</span><span class="tag bad">Out of data</span></div></div>
+
+    <div class="sgh">Accessibility</div>
+    ${tog(side, "contrast", "Higher contrast", "Darker text and clear borders around every card.")}
+    ${tog(side, "calm", "Reduce motion", "No animations or moving effects.")}
+    ${tog(side, "space", "Easier reading", "More space between letters and lines. Helps with dyslexia.")}
+    ${v ? tog(side, "simple", "Simple mode", "A home screen with three big buttons and nothing else. Good for older pilgrims.") : ""}
+    ${v ? tog(side, "aloud", "Read replies aloud", AI.tts ? "The assistant speaks every answer in your language." : "The assistant speaks every answer in your language (needs live AI voice).") : ""}
+    <button class="btn ghost" data-reset-prefs="${side}" style="margin-top:14px">Reset to my phone's settings</button>
+    <p class="small" style="margin:10px 0 6px">Settings are saved on this phone and work offline.</p>
+  </div>`;
+}
+const me = () => S.members.find(m => m.you);
+function st(m) {
+  if (m.sim === "setup") return "inv";
+  if (m.you && S.offline) return "off";
+  if (m.sim === "off" || m.left <= .05) return "bad";
+  if (m.left / m.daily < 1.5) return "low";
+  return "ok";
+}
+const total = () => OTHERS + S.members.length;
+
+/* ================= AI capabilities + log ================= */
+const AI = {sample:null, dict:null, tts:null, ready:false};
+const useCap = n => (window.claude && typeof window.claude.use === "function") ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
+(async () => {
+  const [s, d, t] = await Promise.all([useCap("sample"), useCap("dictation"), useCap("tts")]);
+  AI.sample = s; AI.dict = d; AI.tts = t; AI.ready = true;
+  if (d) {
+    d.onPartial(({text}) => { if (dictTarget) preview(text); });
+    d.onFinal(({text}) => { if (dictTarget) appendDraft(text); });
+    d.onState(({state}) => { listening = state === "listening"; if (!listening) dictTarget = null; renderV(); });
+  }
+  renderMode(); renderV(); renderL();
+})();
+function renderMode() {
+  if (!AI.ready) return;
+  const extras = [AI.dict && "voice input", AI.tts && "spoken replies"].filter(Boolean);
+  $("#mode").innerHTML = AI.sample
+    ? `<b>Live AI is on.</b> The assistant, plan picker and briefs run on Claude${extras.length ? ", with " + extras.join(" and ") : ""}. The telecom side and the phone's sensors are simulated.`
+    : `<b class="off">Offline demo.</b> Live AI isn't available here, so AI answers are scripted examples. Open this page in Claude to use live AI.`;
+}
+function log(kind, title, text) { S.log.unshift({kind, title, text, t:clock()}); renderLog(); }
+function renderLog() {
+  const ol = $("#log");
+  ol.innerHTML = S.log.length ? S.log.map(e => `<li class="${e.kind}"><b>${esc(e.t)} &nbsp; ${esc(e.title)}</b>${esc(e.text)}</li>`).join("")
+    : `<li style="background:none;padding:0;color:var(--ink-3)">Start on either phone. Every AI step, forecast and location update shows up here.</li>`;
+}
+async function aiErr(e, fb) {
+  if (e && e.code === "not_granted") { AI.sample = null; renderMode(); }
+  log("event", "Live AI unavailable", (e && e.message) || "Using the scripted example.");
+  return fb();
+}
+
+/* ================= dictation + speech ================= */
+let dictTarget = null, listening = false, dictBase = "";
+function micClick(target) {
+  const d = AI.dict; if (!d) return;
+  if (listening) { d.stop().catch(() => {}); return; }
+  dictTarget = target; dictBase = target === "trip" ? S.trip : S.draft;
+  d.start().catch(err => { dictTarget = null; if (err && err.code === "not_granted") { AI.dict = null; renderV(); } });
+  log("ai", "Voice input", "Listening. Speech becomes text in any language.");
+}
+function preview(text) { const b = dictTarget === "trip" ? $("#trip") : $("#draft"); if (b) b.value = (dictBase ? dictBase + " " : "") + text; }
+function appendDraft(text) {
+  dictBase = (dictBase ? dictBase + " " : "") + text;
+  if (dictTarget === "trip") S.trip = dictBase; else S.draft = dictBase;
+  const b = dictTarget === "trip" ? $("#trip") : $("#draft"); if (b) b.value = dictBase;
+}
+const micBtn = t => AI.dict && !(t === "chat" && S.offline) ? `<button class="mic ${listening && dictTarget === t ? "on" : ""}" data-mic="${t}" aria-label="${listening && dictTarget === t ? "Stop voice input" : "Speak instead of typing"}">${MIC}</button>` : "";
+const speak = t => { if (AI.tts) AI.tts.speak(t).catch(() => {}); };
+
+/* =====================================================================
+   VISITOR
+   ===================================================================== */
+function renderV() {
+  const v = $("#v");
+  applyPrefs("v", v);
+  const keep = $(".body", v)?.scrollTop || 0;
+  let html = "";
+  switch (S.v) {
+    case "welcome": html = vWelcome(); break;
+    case "join": html = vJoin(); break;
+    case "scan": html = vScan(); break;
+    case "wait": html = vWait(); break;
+    case "declined": html = vEnd("Your request wasn't accepted", "The group leader declined the request. Check the code with your leader, or join another group.", false); break;
+    case "removed": html = vEnd("You left the group", "The group leader removed you from Al-Noor Umrah group. Your SIM and data still work.", false); break;
+    case "plan": html = vPlan(); break;
+    case "activate": html = vActivate(); break;
+    case "app": html = S.vTab === "assistant" ? vAssistant() : S.vTab === "kit" ? vKit() : S.vTab === "family" ? vFamily() : S.vTab === "settings" ? `${status()}${offbar()}${settingsScreen("v")}${tabsV()}` : vHome(); break;
+  }
+  if (S.kidView && S.v === "app") html += vKid();
+  if (S.notif && S.v === "app") html += vNotif();
+  v.innerHTML = html;
+  const b = $(".body", v); if (b) b.scrollTop = keep;
+  const msgs = $(".msgs", v); if (msgs) msgs.scrollTop = msgs.scrollHeight;
+}
+const offbar = () => S.offline ? `<div class="offbar"><i></i>No internet. Your offline kit and on-device AI still work.</div>` : "";
+
+function vWelcome() {
+  return `${status()}<div class="body">
+    <div class="hero-logo">${logo()}</div>
+    <h1 class="h">Welcome to Saudi Arabia</h1>${OP.id !== "connected" ? `<p class="small" style="margin-top:4px">${esc(OP.app)}, powered by Connected</p>` : ""}
+    <p class="sub">Let's get you online. Pick the language you want help in.</p>
+    <div class="langs">${LANGS.map(l => `<button class="lang" data-lang="${l.id}" aria-pressed="${S.lang === l.id}"><b${dirOf(l.native)}>${esc(l.native)}</b><small>${esc(l.id)}</small></button>`).join("")}</div>
+    <p class="small" style="margin-top:12px">We guessed ${esc(S.lang)} from your phone settings. You can change it any time.</p>
+  </div><div class="foot"><button class="btn" data-go="join">Continue</button></div>`;
+}
+function vJoin() {
+  return `${status()}<div class="body">
+    <button class="link" data-go="welcome" style="align-self:flex-start;margin-top:4px">Back</button>
+    <h1 class="h" style="margin-top:14px">Join your group</h1>
+    <p class="sub">Scan the QR code your group leader shows you. Your visa is already checked, so there's no ID form.</p>
+    <button class="btn" data-go="scan" style="margin-top:18px">${CAM} Scan the group QR code</button>
+    <div class="or">or type the code</div>
+    <div class="field"><label for="code">Group code</label><input class="input" id="code" value="${esc(S.code)}" autocomplete="off"></div>
+    <div class="field"><label for="nm">Your name</label><input class="input" id="nm" value="${esc(S.name)}" autocomplete="name"></div>
+  </div><div class="foot"><button class="btn ghost" id="join-code">Join with code</button></div>`;
+}
+function vScan() {
+  if (!S.scanDone) return `${status()}<div class="body" style="text-align:center">
+    <h1 class="h2" style="margin-top:8px">Point at the QR code</h1>
+    <p class="sub">On your group leader's phone or your group card.</p>
+    <div class="viewfinder">${qrSVG("NOOR-42").replace("<svg", '<svg class="qr"')}<span class="c c1"></span><span class="c c2"></span><span class="c c3"></span><span class="c c4"></span><span class="line"></span></div>
+    <p class="small" style="margin-top:14px">Demo: the camera is simulated.</p>
+  </div>`;
+  return `${status()}<div class="body">
+    <h1 class="h" style="margin-top:14px">Group found</h1>
+    <div class="found"><div class="av">AB</div><div><b>Al-Noor Umrah group</b>Leader: Abdullah. Makkah, ${total()} members.</div></div>
+    <div class="field"><label for="nm">Your name</label><input class="input" id="nm" value="${esc(S.name)}" autocomplete="name"></div>
+    <p class="small" style="margin-top:10px">${S.approval ? "This group asks the leader to approve new members. You'll get in as soon as Abdullah accepts." : "This group lets members join straight away."}</p>
+  </div><div class="foot"><button class="btn" id="join-scan">${S.approval ? "Request to join" : "Join group"}</button></div>`;
+}
+function vWait() {
+  return `${status()}<div class="body" style="text-align:center">
+    <div class="wait-ring" role="img" aria-label="Waiting"></div>
+    <h1 class="h">Waiting for Abdullah</h1>
+    <p class="sub">Your request to join Al-Noor Umrah group was sent. This screen moves on by itself once he accepts.</p>
+    <p class="small" style="margin-top:16px">Demo: accept it on the group leader's phone.</p>
+  </div>`;
+}
+function vEnd(title, text) {
+  return `${status()}<div class="body" style="text-align:center"><div class="big-x">×</div><h1 class="h">${esc(title)}</h1><p class="sub">${esc(text)}</p></div>
+  <div class="foot"><button class="btn ghost" id="restart-v">Start again</button></div>`;
+}
+function planCard(p, best, r) {
+  return `<button class="plan ${best ? "best" : ""}" data-plan="${p.id}">${best ? `<span class="badge">${SPARK_W} Best for you</span>` : ""}
+    <div class="top"><b>${esc(p.name)}<span class="co">${esc(coName(p.op))}</span></b><span class="price">SAR ${p.price}</span></div>
+    <div class="meta">${p.gb} GB, ${p.min} minutes, ${p.days} days${S.plan && S.plan.id === p.id ? ", your current plan" : ""}</div>
+    ${(() => { const c = covFor(p.op, S.cities); const tn = S.planResult ? tripNeeds(S.trip) : null, short = tn && (p.days < tn.d || p.gb < tn.need);
+      if (short) return `<div class="pc"><span>Not enough for ${tn.d} days</span></div>`;
+      if (!c || best) return ""; return `<div class="pc">${sig4(Math.round(c.avg))}<span>${c.weak.length ? `<em>Weak: ${esc(c.weak.join(", "))}</em>` : "Good everywhere you go"}</span></div>`; })()}
+    ${best ? (() => { const c = covFor(p.op, S.cities); return c ? `<div class="scores"><div><b>${sigWord(c.min + .5 > c.avg ? c.avg : (c.avg + c.min) / 2)}</b>Signal</div><div><b>SAR ${p.price}</b>Price</div><div><b>${p.gb} GB</b>Data</div></div>` : ""; })() : ""}
+    ${best && r ? `<div class="why"><span${dirOf(r.why)}>${esc(r.why)}</span>${r.why_en && r.why_en !== r.why ? `<span class="en">${esc(r.why_en)}</span>` : ""}</div>` : ""}</button>`;
+}
+function vPlan() {
+  const r = S.planResult;
+  const ex = [TRIP_EXAMPLES[S.lang], TRIP_EXAMPLES.English, TRIP_EXAMPLES.Malay].filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 3);
+  let res = "";
+  if (S.planBusy) res = `<div class="thinking">${DOTS} The AI is comparing every company's plans…</div>`;
+  else if (r) {
+    const best = PLANS.find(p => p.id === r.plan_id) || PLANS[1];
+    const tn = tripNeeds(S.trip), fit = p => p.days >= tn.d && p.gb >= tn.need ? 0 : 1;
+    const others = PLANS.filter(p => p.id !== best.id && (S.coFilter === "all" || p.op === S.coFilter)).sort((a, b) => fit(a) - fit(b) || a.price - b.price);
+    res = `<div class="understood">${(r.understood || []).map(u => `<span>${esc(u)}</span>`).join("")}</div>
+      ${planCard(best, true, r)}
+      <p class="small" style="margin-top:14px">Or pick any other. You can switch later.</p>
+      <div class="filt">${[["all", "All"], ["stc", "STC"], ["mobily", "Mobily"], ["zain", "Zain"]].map(([k, l]) => `<button data-cof="${k}" aria-pressed="${S.coFilter === k}">${l}</button>`).join("")}</div>
+      ${others.map(p => planCard(p, false)).join("")}
+      <p class="small" style="margin-top:10px">Sample plans, prices and coverage for the demo.</p>`;
+  }
+  return `${status()}<div class="body">
+    ${S.switching ? `<button class="link" data-back-home="1" style="align-self:flex-start;margin-top:4px">Back</button>` : ""}
+    <span class="ai-tag" style="align-self:flex-start;margin-top:${S.switching ? 10 : 4}px">${SPARK} Smart plan picker</span>
+    <h1 class="h" style="margin-top:10px">${S.switching ? "Switch to any company" : "Find your best plan"}</h1>
+    <p class="sub">${S.switching ? `Now on ${esc(planLabel(S.plan))}. Nothing else changes.` : "STC, Mobily and Zain, compared for you."}</p>
+    <div class="step-h"><i>1</i>Where are you going?</div>
+    <button class="locbtn ${S.locCity ? "done" : ""}" id="use-loc" ${S.locBusy ? "disabled" : ""}>${ICON.pin}${S.locBusy ? "Finding you…" : S.locCity ? `You're in ${esc(place(S.locCity).name)}` : "Use my location"}</button>
+    <div class="cities" role="group" aria-label="Places">
+      ${GROUP_ROUTE.every(id => S.cities.includes(id)) ? "" : `<button class="grp" id="grp-route">+ My group's route</button>`}
+      ${PLACES.map(c => `<button data-city="${c.id}" aria-pressed="${S.cities.includes(c.id)}">${esc(pShort(c))}</button>`).join("")}</div>
+    ${S.cities.length ? `<div class="cmx"><table><thead><tr><th>Signal</th>${Object.keys(COS).map(o => `<th>${coName(o)}</th>`).join("")}</tr></thead><tbody>
+      ${S.cities.map(id => { const c = place(id); return `<tr><td>${esc(pShort(c))}</td>${Object.keys(COS).map(o => `<td>${sig4(c[o])}</td>`).join("")}</tr>`; }).join("")}</tbody></table></div>` : ""}
+    <div class="step-h"><i>2</i>Your trip</div>
+    <div class="row" style="align-items:flex-end;margin-top:10px"><textarea class="input" id="trip" placeholder="How many days, and what you use your phone for">${esc(S.trip)}</textarea>${micBtn("trip")}</div>
+    ${!r && !S.planBusy ? `<div class="chips">${ex.map(t => `<button class="chip" data-trip="${esc(t)}"><span${dirOf(t)}>${esc(t)}</span></button>`).join("")}</div>` : ""}
+    <button class="btn ghost" id="find-plan" style="margin-top:14px" ${S.planBusy ? "disabled" : ""}>${SPARK} Find my plan</button>
+    ${res}
+  </div>`;
+}
+function vActivate() {
+  const steps = S.switching ? [`New ${coName(S.plan.op)} eSIM installed`, "Old eSIM switched off", "Group, assistant and case history kept", "Offline kit updated"] : ["Visa checked", `${coName(S.plan.op)} eSIM installed on your phone`, "Connected to the network", "Offline kit saved: map, numbers, help card"];
+  if (S.act >= steps.length) return `${status()}<div class="body" style="text-align:center">
+      <div class="big-ok" role="img" aria-label="Done"></div><h1 class="h">You're connected</h1>
+      <p class="sub">${esc(planLabel(S.plan))} is active: ${S.plan.gb} GB for ${S.plan.days} days. ${S.switching ? "Your group, assistant and history are exactly as before." : "Your group leader can see you're online."}</p>
+    </div><div class="foot"><button class="btn" data-go="app">Go to my home</button></div>`;
+  return `${status()}<div class="body">
+    <h1 class="h" style="margin-top:20px">Setting up your SIM</h1>
+    <p class="sub">A few seconds. No QR code, no queue.</p>
+    <div class="steps">${steps.map((s, i) => `<div class="step ${i < S.act ? "done" : i === S.act ? "doing" : ""}"><span class="dot"></span>${esc(s)}</div>`).join("")}</div>
+  </div>`;
+}
+function tabsV() {
+  const t = [["home", "Home", ICON.home], ["assistant", "Assistant", ICON.chat], ["family", "Family", ICON.family], ["kit", "Offline kit", ICON.kit], ["settings", "Settings", ICON.gear]];
+  return `<nav class="tabs" style="grid-template-columns:repeat(5,minmax(0,1fr))">${t.map(([id, label, ic]) =>
+    `<button class="tab" data-vtab="${id}" ${S.vTab === id ? 'aria-current="page"' : ""}>${id === "kit" && S.offline && S.vTab !== "kit" ? '<span class="pip">!</span>' : ""}${ic}${label}</button>`).join("")}</nav>`;
+}
+
+/* ---------- visitor dashboard ---------- */
+function vHome() {
+  const m = me(), p = S.plan;
+  const empty = m.left <= .05;
+  const hrs = m.left / m.daily * 24;
+  const runsOut = empty ? "Now" : hrs < 24 ? `Tonight, about ${Math.round(hrs)} h from now` : `In about ${Math.round(hrs / 24)} days`;
+  const proj = [0, 1, 2, 3, 4].map(d => Math.max(0, m.left - m.daily * d));
+  const pmax = Math.max(1, ...proj);
+  const tod = [["Morning", .3], ["Afternoon", .4], ["Evening", .5], ["Night", 1]];
+  const did = S.did.slice(0, 4);
+  if (P.v.simple) return `${status()}${offbar()}<div class="body">
+    <h1 class="h" style="font-size:26px;margin-top:4px">Assalamu alaikum, ${esc(first(m.name))}</h1>
+    <div class="data ${empty ? "empty" : ""}">
+      <div class="n">${esc(gb(m.left).replace(" GB", ""))}<small> GB left</small></div>
+      <div class="l">${empty ? "Your internet has stopped. Tap the first button." : `Enough until: ${esc(runsOut.toLowerCase())}`}</div></div>
+    <div class="bigact">
+      <button data-sask="My internet is not working">${ICON.wifi}My internet isn't working</button>
+      <button id="k-loc">${ICON.pin}Send my location to Abdullah</button>
+      <button class="sos-b" data-vtab="kit">${ICON.sos}Emergency help</button></div>
+    <p class="small" style="margin-top:12px">Simple mode is on. Turn it off in Settings.</p>
+    <div class="demo-ctl"><p>Demo controls</p><div>
+      <button id="d-low">Data running low</button><button id="d-off">${S.offline ? "Back online" : "Go offline"}</button>
+      <button id="d-night">${S.night ? "Back to daytime" : "Try it at 3 AM"}</button></div></div>
+  </div>${tabsV()}`;
+  return `${status()}${offbar()}<div class="body">
+    <p class="small" style="margin-top:4px">Al-Noor Umrah group</p>
+    <h1 class="h" style="font-size:24px">Assalamu alaikum, ${esc(first(m.name))}</h1>
+    <div class="data ${empty ? "empty" : ""}">
+      <div class="n">${esc(gb(m.left).replace(" GB", ""))}<small> GB left</small></div>
+      <div class="l">${esc(planLabel(p))}, ${m.total} GB plan, day 3 of ${p.days}</div>
+      <div class="meter"><i style="transform:scaleX(${Math.min(1, m.left / (m.total || 1))})"></i></div>
+      <div class="foot2"><span>Balance SAR ${S.balance}</span><span>Leader: Abdullah</span></div>
+    </div>
+    <button class="btn ghost" id="switch-co" style="margin-top:10px">Compare companies or switch</button>
+    <div class="panel"><div class="ph"><b>${SPARK} Data forecast</b><span>AI, from your usage</span></div>
+      <p>Runs out: <b>${esc(runsOut)}</b>. You use about ${gb(m.daily)} a day, most of it on video calls at night.${S.autoRule.on ? ` If you drop below ${S.autoRule.below} GB, I'll add ${S.autoRule.add} GB from your group automatically.` : ""}</p>
+      <div class="bars">${proj.map((v, i) => `<div class="col"><em>${r1(v)}</em><i class="${v <= .05 ? "bad" : v < m.daily ? "warn" : "hi"}" style="height:${Math.max(4, v / pmax * 62)}px"></i><small>${i === 0 ? "Today" : "+" + i + "d"}</small></div>`).join("")}</div></div>
+    ${coveragePanel()}
+    <div class="panel"><div class="ph"><b>When you use data</b><span>Average per day</span></div>
+      ${tod.map(([k, v]) => `<div class="hbar"><span>${k}</span><div><i style="width:${v * 100}%"></i></div><b>${v}</b></div>`).join("")}</div>
+    <div class="panel"><div class="ph"><b>Done for you by the assistant</b><span>${S.did.length}</span></div>
+      ${did.length ? did.map(d => `<div class="did"><span class="ic"></span><div>${esc(d.text)}<small>${esc(d.t)}</small></div></div>`).join("") : `<p>Nothing yet. When something goes wrong, the assistant fixes it and lists it here.</p>`}</div>
+    <div class="set"><div class="t"><b>Smart top-up</b>Add ${S.autoRule.add} GB from my group when I'm below ${S.autoRule.below} GB</div><button class="switch" role="switch" aria-checked="${S.autoRule.on}" id="auto-rule" aria-label="Smart top-up"></button></div>
+    <div class="demo-ctl"><p>Demo controls: create a situation and watch the AI act</p><div>
+      <button id="d-low">Data running low</button><button id="d-spike">Usage spike</button>
+      <button id="d-off">${S.offline ? "Back online" : "Go offline"}</button>
+      <button id="d-lock">${S.phoneLocked ? "Normal phone" : "Locked phone"}</button>
+      <button id="d-night">${S.night ? "Back to daytime" : "Try it at 3 AM"}</button><button id="d-leave">Leave Makkah</button></div></div>
+  </div>${tabsV()}`;
+}
+
+/* ---------- assistant ---------- */
+function actCard(m) {
+  const rows = m.rows.map(r => `<div class="r ${r.k}"><i></i><span>${esc(r.text)}</span></div>`).join("");
+  const label = {fixed:"Fixed", provider:"With telecom provider", leader:"Waiting for your leader"}[m.status];
+  return `<div class="act"><b>${SPARK} ${m.offline ? "Done on your phone (offline)" : "Done on your account"}</b>${rows}${m.caseId ? `<div class="case ${m.status}"><span>Case ${esc(m.caseId)}</span><span>${esc(label)}</span></div>` : ""}</div>`;
+}
+function vAssistant() {
+  const msgs = S.chat.map(m => {
+    if (m.type === "act") return actCard(m);
+    if (m.from === "me") return `<div class="b me"><span${dirOf(m.text)}>${esc(m.text)}</span><div class="meta">${esc(m.t)}</div></div>`;
+    return `<div class="b ai"><span${dirOf(m.text)}>${esc(m.text)}</span>${m.en && m.en !== m.text ? `<span class="en">${esc(m.en)}</span>` : ""}<div class="meta">${AI.tts && !S.offline ? `<button class="listen" data-say="${esc(m.text)}">${SPEAK} Listen</button>` : ""}${esc(m.t)}</div></div>`;
+  }).join("");
+  const chips = S.offline ? HELP_OFFLINE : HELP_ONLINE;
+  return `${status()}${offbar()}<div class="as-head"><div class="c-av">${logo()}</div><div><b>${esc(OP.app)} assistant</b>${S.offline ? "" : `<span class="badge247">24/7</span>`}
+      <small><i class="${S.offline ? "off" : ""}"></i>${S.offline ? "Offline mode: AI running on your phone" : (S.night ? "Online at 3 AM: no working hours, acts on your SIM and plan" : "Online 24/7, no working hours: acts on your SIM and plan")}</small></div></div>
+    <div class="msgs"><div class="b ai"><span>${S.night ? `It's 3 AM. The telecom company's support desk opens at 8 AM, but I'm here 24/7, ${esc(first(me().name))}. Tell me what's wrong and I'll fix it now.` : `Hi ${esc(first(me().name))}. Tell me what you need, in any language. I don't just explain: I fix it, buy it or set it up for you.`}</span><div class="meta">${esc(S.introT || clock())}</div></div>${msgs}${S.chatBusy ? `<div class="typing">${DOTS}</div>` : ""}</div>
+    <div class="compose"><div class="chips">${chips.map(t => `<button class="chip" data-ask="${esc(t)}"><span${dirOf(t)}>${esc(t)}</span></button>`).join("")}</div>
+      <form id="chat-form"><input class="input" id="draft" placeholder="${S.offline ? "Type a request (works offline)" : "Message"}" value="${esc(S.draft)}" autocomplete="off">${micBtn("chat")}
+      <button class="send" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7z"/></svg></button></form></div>${tabsV()}`;
+}
+
+/* ---------- offline kit ---------- */
+function miniMap() {
+  return `<div class="map"><svg viewBox="0 0 100 70" role="img" aria-label="Saved offline map: you, the meeting point and your hotel">
+    <rect width="100" height="70" fill="#E9EEF5"/>
+    <path d="M0 40 H100 M52 0 V70 M0 12 L100 30 M20 0 L34 70" stroke="#fff" stroke-width="3.2" fill="none"/>
+    <rect x="36" y="24" width="24" height="20" rx="4" fill="#DCE3EE" stroke="#C9D3E2"/><text x="48" y="36" font-size="3.4" text-anchor="middle" fill="#3B5372">Masjid al-Haram</text>
+    <path d="M53 40 L62 40 L80 18" stroke="#1747A6" stroke-width="1.6" fill="none" stroke-dasharray="2 1.6"/>
+    <circle cx="80" cy="18" r="3" fill="#0B1F3A"/><text x="80" y="11.5" font-size="3.6" text-anchor="middle" fill="#0B1F3A" font-weight="700">Your hotel</text>
+    <circle cx="24" cy="18" r="2.6" fill="#B9770E"/><text x="24" y="12" font-size="3.4" text-anchor="middle" fill="#0B1F3A">Meeting point</text>
+    <circle cx="53" cy="40" r="5" fill="#2B63D1" class="pulse"/><circle cx="53" cy="40" r="2.8" fill="#2B63D1" stroke="#fff" stroke-width="1"/><text x="53" y="49" font-size="3.6" text-anchor="middle" fill="#1747A6" font-weight="700">You (GPS)</text>
+  </svg></div>`;
+}
+function vKit() {
+  const off = S.offline;
+  return `${status()}${offbar()}<div class="body">
+    <h1 class="h" style="font-size:24px;margin-top:4px">Offline kit</h1>
+    <p class="sub">Saved on your phone. Works with no internet, and the SIM card's SMS still works for actions.</p>
+    <div class="kit-status ${off ? "" : "ready"}"><b>${off ? "You're offline. I can still act for you:" : "Ready for when you're offline"}</b>
+      <p>${off ? "Your phone still has a signal, so I can buy data and send your location by SMS. GPS works without internet." : "Map, help card and emergency numbers are saved. If your internet stops, the on-device AI takes over."}</p></div>
+    <div class="kit-acts">
+      <button class="btn" id="k-buy" ${off ? "" : "disabled"}>${SPARK_W} Buy 5 GB for me (by SMS, SAR 15)</button>
+      <button class="btn ghost" id="k-loc">Send my location to Abdullah${off ? " (by SMS)" : ""}</button>
+    </div>
+    <div class="sec">Saved map <span>Hotel ${HOTEL.dist}, about ${HOTEL.walk} walk</span></div>
+    ${miniMap()}
+    <div class="sec">Show this if you're lost</div>
+    <div class="help-card"><div class="ar">أنا تائه. أرجو مساعدتي للوصول إلى فندق مجموعتي.</div>
+      <div class="ar2">${esc(HOTEL.ar)}<br>قائد المجموعة: عبدالله <span dir="ltr" style="unicode-bidi:isolate">${esc(LEADER_PHONE)}</span></div>
+      <div class="en">"I'm lost. Please help me get to my group's hotel." With your hotel and your leader's number, filled in from your group.</div></div>
+    <div class="sec">Emergency numbers <span>Work even with no credit</span></div>
+    <div class="sos">${EMERGENCY.map(e => `<div class="s"><span class="num ${e.red ? "" : "g"}">${e.n}</span><div class="t"><b>${esc(e.t)}</b><small>${esc(e.d)}</small></div><button class="${e.red ? "" : "g"}" data-call="${e.n}">Call</button></div>`).join("")}</div>
+  </div>${tabsV()}`;
+}
+function vNotif() {
+  const n = S.notif;
+  return `<div class="notif" role="status"><div class="nh">${logo()}<span>Connected assistant, now</span></div><b>${esc(n.title)}</b><p>${esc(n.text)}</p>
+    <div class="na">${n.actions.map((a, i) => `<button data-notif="${i}">${esc(a.label)}</button>`).join("")}</div></div>`;
+}
+
+/* ---------- visitor actions ---------- */
+function addDid(text) { S.did.unshift({text, t:clock()}); }
+async function startScan() {
+  S.v = "scan"; S.scanDone = false; renderV();
+  log("event", "QR scan", "Camera reading the group QR code (simulated).");
+  await wait(1600); if (S.v !== "scan") return;
+  S.scanDone = true; renderV();
+}
+function submitJoin(viaCode) {
+  const nm = $("#nm"); S.name = (nm && nm.value.trim()) || "Ahmed Raza";
+  if (viaCode) { const c = $("#code"); S.code = (c && c.value.trim()) || "NOOR-42"; }
+  if (S.approval) {
+    S.joinReq = {name:S.name, lang:S.lang, t:clock(), via:viaCode ? "code" : "QR code"};
+    S.v = "wait";
+    log("event", "Join request", `${S.name} asked to join by ${S.joinReq.via}. The group needs the leader's approval.`);
+    showToast("New join request", `${S.name}, speaks ${S.lang}. Approve in My group.`);
+    renderV(); renderL();
+  } else acceptJoin();
+}
+function acceptJoin() {
+  const name = S.joinReq ? S.joinReq.name : S.name;
+  S.joinReq = null;
+  if (!me()) S.members.unshift({id:"ahmed", name, lang:S.lang, left:0, total:0, daily:2.2, sim:"setup", you:true, loc:{x:60,y:52,src:"live"}});
+  S.flash = "ahmed"; S.v = "plan";
+  log("event", "Joined group", `${name} is now in Al-Noor Umrah group.`);
+  renderV(); renderL();
+}
+function tripNeeds(text) {
+  const t = (text || "").toLowerCase();
+  let days = null; const n = t.match(/(\d+)\s*(day|days|دن|hari|gün|din)/) || t.match(/(\d+)/);
+  if (n) days = parseInt(n[1], 10);
+  const w = t.match(/(\d+)\s*(week|weeks|hafta|minggu)/); if (w) days = parseInt(w[1], 10) * 7;
+  const video = /video|ویڈیو|görüntülü/.test(t), d = days || 7;
+  return {d, need:d * (video ? 2 : .8)};
+}
+const sigWord = n => n >= 3.5 ? "Strong" : n >= 2.5 ? "Good" : n >= 1.5 ? "Fair" : "Weak";
+function fallbackPlan(text) {
+  const t = text.toLowerCase();
+  let days = null; const n = t.match(/(\d+)\s*(day|days|دن|hari|gün|din)/) || t.match(/(\d+)/);
+  if (n) days = parseInt(n[1], 10);
+  const w = t.match(/(\d+)\s*(week|weeks|hafta|minggu)/); if (w) days = parseInt(w[1], 10) * 7;
+  const video = /video|ویڈیو|görüntülü/.test(t);
+  const d = days || 7, need = d * (video ? 2 : 0.8);
+  const score = p => { const c = covFor(p.op, S.cities); return (c ? c.avg * 30 + c.min * 20 : 0) - p.price * .4; };
+  const fits = PLANS.filter(p => p.days >= d && p.gb >= need).sort((a, b) => score(b) - score(a));
+  const p = fits[0] || [...PLANS].sort((a, b) => b.gb - a.gb)[0];
+  const c = covFor(p.op, S.cities), where = S.cities.map(id => pShort(place(id))).join(", ");
+  const en = c ? `Best signal on your route${c.weak.length ? "" : ", no weak spots"}, and enough for ${d} days.` : `Enough data for ${d} days${video ? " of video calls" : ""} at the lowest price.`;
+  const ur = c ? `جہاں آپ جا رہے ہیں وہاں سب سے اچھا سگنل، اور ${d} دن کے لیے کافی ڈیٹا، اچھی قیمت پر۔` : `${d} دن کے لیے کافی ڈیٹا، سب سے کم قیمت پر۔`;
+  return {plan_id:p.id, why:S.lang === "Urdu" ? ur : en, why_en:en, understood:[days ? days + " days" : "Short stay", video ? "Video calls" : "WhatsApp and maps", ...(S.cities.length ? [`${S.cities.length} place${S.cities.length > 1 ? "s" : ""}`] : [])]};
+}
+async function findPlan() {
+  const box = $("#trip"); if (box) S.trip = box.value.trim();
+  if (!S.trip) S.trip = TRIP_EXAMPLES[S.lang] || TRIP_EXAMPLES.English;
+  S.planBusy = true; S.planResult = null; renderV();
+  log("ai", "Smart plan picker", `Reading the trip: "${S.trip.slice(0, 80)}"${S.cities.length ? `. Places: ${S.cities.map(id => pShort(place(id))).join(", ")}` : ""}`);
+  let r;
+  if (AI.sample) {
+    try {
+      r = await AI.sample.json(`You help a visitor to Saudi Arabia choose a SIM plan. The plans come from three telecom companies (op: stc, mobily, zain); compare all of them.
+Plans (JSON): ${JSON.stringify(PLANS)}
+The visitor's chosen language: ${S.lang}.
+The visitor wrote (any language): """${S.trip}"""
+${S.cities.length ? `Places they will be (signal bars 0-4 per company, sample data): ${JSON.stringify(S.cities.map(place))}. Weigh signal where they go heavily: avoid companies with 0-1 bars in any of these places unless much cheaper.
+` : ""}Pick the single best plan across all companies: good signal where they go, enough data and days for their stay and use, then the lowest price. Keep "why" to one short sentence.
+Return only JSON: {"plan_id": one of ${JSON.stringify(PLANS.map(p => p.id))}, "why": "one or two short simple sentences in ${S.lang}", "why_en": "the same in English", "understood": ["2 to 4 very short English labels, e.g. '12 days', 'Video calls every night'"]}`, {modelTier:"quick"});
+      if (!r || !PLANS.some(p => p.id === r.plan_id)) throw {message:"Unexpected answer"};
+      log("ai", "Claude picked a plan", `${planLabel(PLANS.find(p => p.id === r.plan_id))}. Understood: ${(r.understood || []).join(", ")}.`);
+    } catch (e) { r = await aiErr(e, () => fallbackPlan(S.trip)); }
+  } else { await wait(1100); r = fallbackPlan(S.trip); log("ai", "Plan picked (scripted)", `${planLabel(PLANS.find(p => p.id === r.plan_id))}. Understood: ${r.understood.join(", ")}.`); }
+  S.planResult = r; S.planBusy = false; renderV();
+  const best = $("#v .plan.best"), bd = $("#v .body"); if (best && bd) bd.scrollTop = Math.max(0, best.offsetTop - bd.offsetTop - 70);
+}
+async function choosePlan(id) {
+  const prev = S.plan;
+  S.plan = PLANS.find(p => p.id === id);
+  const switching = S.switching && prev;
+  S.v = "activate"; S.act = 0; renderV();
+  log("event", switching ? "Switching company" : "Plan chosen", switching ? `From ${planLabel(prev)} to ${planLabel(S.plan)}. New eSIM, same group, same assistant, same case history.` : `${planLabel(S.plan)}. Activating the eSIM and saving the offline kit.`);
+  for (let i = 1; i <= 4; i++) { await wait(700); S.act = i; renderV(); }
+  const m = me(); m.sim = "on"; m.op = S.plan.op; m.total = S.plan.gb; m.left = switching ? S.plan.gb : S.plan.gb - 2.4; S.flash = "ahmed";
+  if (switching) { addDid(`Switched you from ${coName(prev.op)} to ${coName(S.plan.op)}: new eSIM, nothing else changed`); showToast(`${first(m.name)} switched to ${coName(S.plan.op)}`, "Still in your group, with the same history."); }
+  else showToast(`${m.name} is connected`, `Picked ${planLabel(S.plan)} with AI help.`);
+  renderL();
+}
+/* ---------- forecast notifications (the AI acts, the user can undo) ---------- */
+let notifTimer;
+function notify(n) { S.notif = n; clearTimeout(notifTimer); if (n.actions.length === 1) notifTimer = setTimeout(() => { if (S.notif === n) { S.notif = null; renderV(); } }, 6000); if (S.v === "app") renderV(); }
+function demoLow() {
+  const m = me(); if (S.offline) return;
+  m.left = 1.9; S.flash = "ahmed";
+  const hrs = Math.round(m.left / m.daily * 24);
+  log("ml", "Forecast model", `${m.name}: ${gb(m.left)} left, ${gb(m.daily)} a day, heaviest after 9 PM. Predicts empty in about ${hrs} hours, during tomorrow's trip to Madinah.`);
+  notify({title:"Your data runs out tonight", text:`At your usual use (about ${gb(m.daily)} a day, mostly video calls after 9 PM) you'll run out in about ${hrs} hours. I'll add 3 GB from your group at 9 PM so you're never cut off.`,
+    actions:[{label:"OK, do it", fn:"autoTopup"}, {label:"Buy my own 5 GB", fn:"buy5"}, {label:"Not now", fn:"dismiss"}]});
+  renderV(); renderL();
+}
+function demoSpike() {
+  const m = me(); if (S.offline) return;
+  log("ml", "Usage spike detected", `${m.name} used 1.6 GB in the last hour, about 5x normal. Pattern matches HD video calls. At this rate the plan runs out in 2 days, before the trip ends.`);
+  notify({title:"Your data use jumped", text:"You used 1.6 GB in the last hour, about 5 times your normal, likely HD video calls. At this rate your plan runs out before your trip ends. I can move you to the biggest plan, from any company, right now.",
+    actions:[{label:"Switch for me", fn:"switchFamily"}, {label:"Keep my plan", fn:"dismiss"}]});
+}
+const NOTIF_FN = {
+  dismiss() { S.notif = null; renderV(); },
+  covOk() { S.notif = null; renderV(); },
+  covSwitch() { S.notif = null; S.switching = true; S.v = "plan"; S.planResult = null; S.coFilter = "all"; renderV(); },
+  famOpen() { S.notif = null; S.vTab = "family"; renderV(); },
+  async autoTopup() {
+    S.notif = null; renderV();
+    log("tool", "Scheduled action", "Top-up of 3 GB booked for 9 PM. (Demo: runs now.)");
+    await wait(1400);
+    const r = topupFromGroup(3, "Smart top-up before data ran out");
+    if (r.ok) notify({title:"Done: 3 GB added", text:`Added 3 GB from your group. You now have ${gb(me().left)}, enough until tomorrow night.`, actions:[{label:"OK", fn:"dismiss"}, {label:"Undo", fn:"undoTopup"}]});
+    else notify({title:"Asked Abdullah for 3 GB", text:"Your group needs the leader's OK for top-ups. I sent him the request and I'll tell you when it's done.", actions:[{label:"OK", fn:"dismiss"}]});
+  },
+  undoTopup() { const m = me(); m.left = Math.max(0, m.left - 3); S.pool += 3; S.did.shift(); log("event", "Undone", "The 3 GB top-up was reversed at the visitor's request."); S.notif = null; renderV(); renderL(); },
+  buy5() { S.notif = null; buyPack(5, "Bought before data ran out"); notify({title:"Done: bought 5 GB", text:`5 GB pack (SAR 15) bought from your balance. You now have ${gb(me().left)}.`, actions:[{label:"OK", fn:"dismiss"}]}); },
+  switchFamily() {
+    S.notif = null; const m = me(); const fam = [...PLANS].sort((a, b) => b.gb - a.gb)[0]; const extra = Math.max(0, fam.price - S.plan.price);
+    S.balance -= extra; const add = Math.max(0, fam.gb - m.total); m.left += add; m.total = fam.gb; m.op = fam.op; S.plan = fam;
+    addDid(`Moved you to ${planLabel(fam)} (${fam.gb} GB) for SAR ${extra} more`);
+    log("tool", `Tool call: change_plan(${fam.id})`, `Compared all companies; ${planLabel(fam)} has the most data. ${add} GB added.`);
+    notify({title:`Done: you're on ${planLabel(fam)}`, text:`${add} GB added, SAR ${extra} from your balance. Same group, same assistant. You now have ${gb(m.left)}.`, actions:[{label:"OK", fn:"dismiss"}]});
+    renderL();
+  },
+  buySms() { S.notif = null; renderV(); buyBySms(); }
+};
+function topupFromGroup(g, why) {
+  const m = me();
+  if (!S.auto) {
+    S.requests.push({member:m.name, gb:g});
+    log("tool", `Tool call: add_data(${g} GB)`, "Leader approval is on, so the request went to the group leader.");
+    showToast(`${first(m.name)} needs ${g} GB`, "The assistant asked you to approve it.");
+    renderL(); return {ok:false, status:"sent_to_leader"};
+  }
+  S.pool -= g; m.left += g; m.total = Math.max(m.total, m.left); S.flash = m.id;
+  addDid(`${why}: added ${g} GB from your group`);
+  log("tool", `Tool call: add_data(${g} GB)`, `From the group pool (${gb(S.pool)} left). Allowed by the leader's setting.`);
+  renderV(); renderL(); return {ok:true, new_balance_gb:r1(m.left)};
+}
+function buyPack(g, why) {
+  const m = me(); const price = PACKS[g] || g * 3;
+  S.balance -= price; m.left += g; m.total = Math.max(m.total, m.left); S.flash = m.id;
+  addDid(`${why}: ${g} GB pack, SAR ${price}`);
+  log("tool", `Tool call: buy_data(${g} GB)`, `Bought on the account for SAR ${price}. Balance SAR ${S.balance}.`);
+  renderV(); renderL(); return {ok:true, price_sar:price, new_balance_gb:r1(m.left), credit_left_sar:S.balance};
+}
+
+/* ---------- offline ---------- */
+let offTimers = [];
+function goOffline() {
+  const m = me(); if (!m) return;
+  S.offline = true; m.left = 0; S.flash = m.id;
+  m.loc = {x:m.loc.x, y:m.loc.y, src:"last", ago:"just now"};
+  log("loc", "Went offline", `${m.name}'s phone stopped sending location. The leader sees the last known position.`);
+  showToast(`${first(m.name)} went offline`, "Showing his last known location on the map.");
+  notify({title:"You're offline. I can still help.", text:"Your data ran out and there's no Wi-Fi. Your phone still has a signal, so I can buy 5 GB by SMS right now (SAR 15).", actions:[{label:"Buy 5 GB by SMS", fn:"buySms"}, {label:"Later", fn:"dismiss"}]});
+  offTimers.forEach(clearTimeout);
+  offTimers = [
+    setTimeout(() => { if (!S.offline) return; m.loc = {...m.loc, src:"network", ago:"1 min"}; log("loc", "Network location", "The telecom partner located the SIM by its cell towers: within about 150 m. Shared with the member's consent."); renderL(); }, 2600),
+    setTimeout(() => { if (!S.offline) return; m.loc = {...m.loc, src:"bluetooth", ago:"now", by:"Fatima"}; log("loc", "Seen by a group member", "Fatima's phone picked up Ahmed's phone over Bluetooth and relayed its position. Accurate to a few metres."); renderL(); }, 5200)
+  ];
+  renderV(); renderL();
+}
+function backOnline(why) {
+  const m = me(); S.offline = false; offTimers.forEach(clearTimeout);
+  m.loc = {x:m.loc.x, y:m.loc.y, src:"live"}; S.flash = m.id;
+  log("loc", "Back online", `${m.name} is sending live location again.${why ? " " + why : ""}`);
+  showToast(`${first(m.name)} is back online`, why || "Live location restored.");
+  renderV(); renderL();
+}
+async function buyBySms(fromChat) {
+  if (!S.offline) return;
+  log("ai", "On-device AI (offline)", "Understood: buy data. No internet needed for this.");
+  log("tool", "SMS to operator", "Sent 'BUY 5GB' to the operator's free SMS number.");
+  await wait(1200);
+  const m = me(); S.balance -= 15; m.left = 5; m.total = Math.max(m.total, 5);
+  addDid("Bought 5 GB by SMS while you were offline (SAR 15)");
+  log("tool", "Operator confirmed by SMS", "5 GB added, SAR 15 from balance.");
+  backOnline("Bought 5 GB by SMS.");
+  if (!fromChat) notify({title:"You're back online", text:"I bought 5 GB by SMS (SAR 15). Your internet works again.", actions:[{label:"OK", fn:"dismiss"}]});
+}
+function sendLocation() {
+  const m = me();
+  m.loc = {...m.loc, src:S.offline ? "sms" : "live", ago:"now"}; S.flash = m.id;
+  log("loc", S.offline ? "Location sent by SMS" : "Location shared", `${m.name}'s GPS position sent to Abdullah${S.offline ? " by SMS, with no internet" : ""}.`);
+  addDid(`Sent your location to Abdullah${S.offline ? " by SMS" : ""}`);
+  showToast(`${first(m.name)} sent his location`, S.offline ? "By SMS, accurate GPS position." : "Live, from the app.");
+  renderV(); renderL();
+  return {ok:true};
+}
+
+/* ---------- assistant: tools ---------- */
+let turn = null;
+function ensureTurn() { if (!turn) { turn = {type:"act", rows:[], caseId:null, status:null, offline:S.offline}; S.chat.push(turn); } return turn; }
+const row = (k, text) => { ensureTurn().rows.push({k, text}); renderV(); };
+const TOOL = {
+  check_line() {
+    const m = me(); const t = ensureTurn(); t.rows = [];
+    row(m.sim === "on" ? "ok" : "bad", m.sim === "on" ? "SIM is active" : "SIM is off");
+    row(S.phoneLocked ? "bad" : "ok", S.phoneLocked ? "Phone is locked to another carrier" : "Phone supports eSIM");
+    row(m.left > .05 ? "ok" : "bad", m.left > .05 ? `${gb(m.left)} of data left` : "Data has run out");
+    log("tool", "Tool call: check_line()", `SIM ${m.sim}, phone ${S.phoneLocked ? "locked" : "OK"}, data ${gb(m.left)}.`);
+    return {network:S.plan ? coName(S.plan.op) : null, sim:m.sim === "on" ? "active" : "off", phone_locked:S.phoneLocked, esim_supported:!S.phoneLocked, data_left_gb:r1(m.left), avg_daily_gb:m.daily, plan:S.plan ? planLabel(S.plan) : null, plan_gb:m.total, credit_sar:S.balance, group_pool_gb:S.pool, leader_allows_auto_topup:S.auto, hotel:HOTEL.name};
+  },
+  add_data_from_group({gb:g}) { const n = Math.max(1, Math.min(5, +g || 3)); const r = topupFromGroup(n, "Asked in the assistant"); row(r.ok ? "do" : "bad", r.ok ? `Added ${n} GB from your group's data` : `Asked Abdullah to approve ${n} GB`); return r; },
+  buy_data({gb:g}) { const n = [3, 5, 10, 20].includes(+g) ? +g : 5; const r = buyPack(n, "Bought in the assistant"); row("do", `Bought ${n} GB for SAR ${r.price_sar}`); return r; },
+  change_plan({plan_id}) {
+    const p = PLANS.find(x => x.id === plan_id); if (!p) return {ok:false, error:"unknown plan"};
+    const m = me(); const prev = S.plan; const extra = Math.max(0, p.price - prev.price); S.balance -= extra; m.left += Math.max(0, p.gb - m.total); m.total = p.gb; m.op = p.op; S.plan = p;
+    const moved = prev.op !== p.op;
+    addDid(moved ? `Switched you from ${coName(prev.op)} to ${planLabel(p)}: new eSIM, nothing else changed` : `Switched you to ${planLabel(p)} (SAR ${extra} more)`); row("do", moved ? `Moved you to ${planLabel(p)}: new eSIM installed, group and history kept` : `Switched to ${planLabel(p)} (${p.gb} GB) for SAR ${extra} more`);
+    log("tool", `Tool call: change_plan(${p.id})`, "Plan changed on the account."); renderV(); renderL(); return {ok:true};
+  },
+  reinstall_esim() {
+    if (S.phoneLocked) { row("bad", "Can't install: phone is locked"); return {ok:false, reason:"phone_locked"}; }
+    addDid("Sent a fresh eSIM to your phone and installed it"); row("do", "Sent a fresh eSIM profile and installed it (the old QR code is no longer needed)");
+    log("tool", "Tool call: reinstall_esim()", "New eSIM profile pushed over the air."); return {ok:true};
+  },
+  transfer_esim() {
+    if (S.phoneLocked) { row("bad", "New phone is locked, so the eSIM can't move to it"); return {ok:false, reason:"new_phone_locked"}; }
+    addDid("Moved your eSIM to your new phone"); row("do", "Moved your eSIM to the new phone and switched off the old one");
+    log("tool", "Tool call: transfer_esim()", "eSIM moved to the new device; old profile disabled."); return {ok:true};
+  },
+  order_physical_sim() {
+    addDid("Ordered a physical SIM to your hotel reception"); row("do", `Physical SIM with your same number ordered to ${HOTEL.name.split(",")[0]} reception, today by 6 PM`);
+    log("tool", "Tool call: order_physical_sim()", "Delivery to the group hotel booked with the telecom provider."); return {ok:true, delivery:"today by 6 PM", to:HOTEL.name};
+  },
+  share_location() { sendLocation(); row("do", "Sent your location to Abdullah"); return {ok:true}; },
+  set_smart_topup({below_gb, add_gb}) {
+    S.autoRule = {on:true, below:Math.max(.5, +below_gb || 1), add:Math.max(1, Math.min(5, +add_gb || 3))};
+    row("do", `Smart top-up on: add ${S.autoRule.add} GB when below ${S.autoRule.below} GB, plus a reminder 12 hours before`);
+    log("tool", "Tool call: set_smart_topup()", `Rule saved: below ${S.autoRule.below} GB, add ${S.autoRule.add} GB.`); renderV(); return {ok:true};
+  },
+  family_controls({child_name, block_apps, allow_apps, daily_limit_gb, bedtime}) {
+    const id = Object.keys(S.fam).find(k => (child_name || "").toLowerCase().includes(k)) || (Object.keys(S.fam).length === 1 ? Object.keys(S.fam)[0] : null);
+    if (!id) return {ok:false, error:"Say which child: Omar or Maryam."};
+    const f = S.fam[id], k = kidOf(id);
+    if (f.st !== "accepted") { log("tool", "Tool call: family_controls()", `${k.name} hasn't accepted the family request yet.`); return {ok:false, error:`${first(k.name)} is not in the family yet. They must accept the request first.`}; }
+    const norm = list => (list || []).map(x => String(x).toLowerCase().replace(/\s/g, "")).map(x => x.includes("game") ? "games" : x).filter(x => APPS.some(a => a[0] === x));
+    const b = norm(block_apps), al = norm(allow_apps);
+    if (b.length) { famBlock(id, b, true, "ai"); row("do", `Blocked ${b.map(appName).join(", ")} on ${first(k.name)}'s mobile data`); }
+    if (al.length) { famBlock(id, al, false, "ai"); row("do", `Allowed ${al.map(appName).join(", ")} for ${first(k.name)} again`); }
+    if (daily_limit_gb !== undefined && daily_limit_gb !== null) { f.limit = Math.max(0, Math.round(+daily_limit_gb)); row("do", `${first(k.name)}'s daily limit: ${f.limit ? f.limit + " GB" : "none"}`); }
+    if (typeof bedtime === "boolean") { f.bed = bedtime; row("do", `Bedtime for ${first(k.name)} ${bedtime ? "on: no data 11 PM to 6 AM" : "off"}`); }
+    renderV(); renderL(); return {ok:true};
+  },
+  update_settings(a) {
+    const map = {theme:"theme", color_vision:"vision", text_size:"size", bold_text:"bold", high_contrast:"contrast", reduce_motion:"calm", easier_reading:"space", simple_mode:"simple", read_aloud:"aloud"};
+    const done = [];
+    for (const [k, key] of Object.entries(map)) {
+      if (a[k] === undefined || a[k] === null) continue;
+      let val = a[k];
+      if (key === "size") val = Math.max(0, Math.min(3, Math.round(+val)));
+      if (key === "theme" && !["light", "dark", "auto"].includes(val)) continue;
+      if (key === "vision" && !VISION.some(x => x[0] === val)) continue;
+      done.push(setPref("v", key, val, "ai"));
+    }
+    done.forEach(t => row("do", t));
+    log("tool", "Tool call: update_settings()", done.join(". ") || "Nothing to change.");
+    return {ok:true, changed:done};
+  },
+  open_case({title, summary_en, status}) {
+    const t = ensureTurn(); const s = ["fixed", "provider", "leader"].includes(status) ? status : "fixed";
+    const id = "CN-" + (S.caseN++); t.caseId = id; t.status = s;
+    S.cases.unshift({id, member:me().name, title:title || "Support request", status:s, summary:summary_en || "", time:clock()});
+    if (s === "fixed") S.weekFixed++; S.weekTotal++;
+    log("tool", "Tool call: open_case()", `${id} saved with an English summary for the leader and agents. Status: ${s}.`);
+    if (s !== "fixed") showToast(`New case ${id}`, `${me().name}: ${title}`);
+    renderV(); renderL(); return {case_id:id};
+  }
+};
+const TOOL_DEFS = [
+  ["check_line", "Check SIM status, whether the phone is locked, data left, average daily use, plan, credit and the group pool. Call first for any SIM, data or eSIM problem.", {}],
+  ["add_data_from_group", "Add up to 5 GB from the group's shared pool. Use when data is out or almost out.", {gb:{type:"number"}}],
+  ["buy_data", "Buy a data pack with the visitor's credit. Sizes: 3 (SAR 9), 5 (SAR 15), 10 (SAR 25), 20 (SAR 45) GB. Use when they ask to buy.", {gb:{type:"number"}}],
+  ["change_plan", `Change plan, including moving to another telecom company (STC, Mobily or Zain). The group, history and cases stay the same. Plans: ${JSON.stringify(PLANS)}`, {plan_id:{type:"string"}}],
+  ["reinstall_esim", "Push a fresh eSIM profile to the phone and install it. For failed installs or reused QR codes.", {}],
+  ["transfer_esim", "Move the eSIM to the visitor's new phone.", {}],
+  ["order_physical_sim", "Order a physical SIM with the same number to the hotel reception. For locked phones or phones without eSIM.", {}],
+  ["share_location", "Send the visitor's location to their group leader.", {}],
+  ["set_smart_topup", "Turn on automatic top-up from the group plus a reminder before data runs out.", {below_gb:{type:"number"}, add_gb:{type:"number"}}],
+  ["family_controls", "Parental controls for the visitor's children in their family team (Omar, 14, and Maryam, 11). Block or allow apps on the child's mobile data (tiktok, instagram, snapchat, youtube, games), set a daily limit in GB (0 = none), or bedtime. Only works after the child accepted. Do not open a case.", {child_name:{type:"string"}, block_apps:{type:"array", items:{type:"string"}}, allow_apps:{type:"array", items:{type:"string"}}, daily_limit_gb:{type:"number"}, bedtime:{type:"boolean"}}],
+  ["update_settings", "Change this phone's personal and accessibility settings when the visitor asks or clearly struggles (can't read, colour blind, too bright, too complicated). text_size: 0 small, 1 default, 2 large, 3 extra large. Do not open a case for this.", {theme:{type:"string", enum:["light", "dark", "auto"]}, color_vision:{type:"string", enum:["none", "rg", "by", "mono"]}, text_size:{type:"number"}, bold_text:{type:"boolean"}, high_contrast:{type:"boolean"}, reduce_motion:{type:"boolean"}, easier_reading:{type:"boolean"}, simple_mode:{type:"boolean"}, read_aloud:{type:"boolean"}}],
+  ["open_case", "Save the case with one tracking number. Call once at the end after you acted on any SIM, data or eSIM problem.", {title:{type:"string"}, summary_en:{type:"string"}, status:{type:"string", enum:["fixed", "provider", "leader"]}}]
+];
+
+/* ---------- assistant: brains ---------- */
+const L = {
+  data:{Urdu:"آپ کا ڈیٹا ختم ہو گیا تھا۔ میں نے آپ کے گروپ سے 3 جی بی شامل کر دیا ہے، اب انٹرنیٹ چل رہا ہے۔", Malay:"Data anda telah habis. Saya tambah 3 GB daripada kumpulan anda, internet anda kini berfungsi.", Turkish:"Verileriniz bitmişti. Grubunuzdan 3 GB ekledim, internetiniz şimdi çalışıyor.", English:"Your data ran out. I added 3 GB from your group, so your internet works now."},
+  fine:{Urdu:"آپ کی لائن ٹھیک تھی۔ میں نے آپ کے فون پر نئی ای سم بھیج کر لگا دی ہے، اب سب ٹھیک ہے۔", Malay:"Talian anda baik. Saya hantar eSIM baharu ke telefon anda dan memasangnya.", Turkish:"Hattınız normaldi. Telefonunuza yeni bir eSIM gönderip kurdum.", English:"Your line looked fine, so I sent a fresh eSIM to your phone and installed it. Everything should work now."}
+};
+function guessLang(t) {
+  if (/[؀-ۿ]/.test(t)) return "Urdu";
+  if (/\b(saya|tidak|berfungsi)\b/i.test(t)) return "Malay";
+  if (/[çğıöşü]|çalışmıyor/i.test(t)) return "Turkish";
+  return "English";
+}
+async function scriptedOnline(text) {
+  const lang = guessLang(text), t = text.toLowerCase();
+  log("ai", "Understood (scripted)", `Language: ${lang}.`);
+  await wait(500);
+  const buy = t.match(/(\d+)\s*gb/);
+  if (/block|tiktok|instagram|snapchat|youtube|bedtime/.test(t) && /omar|maryam|son|daughter|child|kid/.test(t)) {
+    const who = /maryam|daughter/.test(t) ? "maryam" : "omar";
+    const apps = APPS.map(a => a[0]).filter(a => t.includes(a) || (a === "games" && /game/.test(t)));
+    const r = TOOL.family_controls({child_name:who, block_apps:apps.length ? apps : ["tiktok"], bedtime:/bedtime|night/.test(t) ? true : undefined}); await wait(300);
+    return {reply:r.ok ? `Done. ${apps.length ? apps.map(appName).join(" and ") : "TikTok"} can't use ${first(kidOf(who).name)}'s mobile data now. Calls, maps and emergency numbers still work.` : r.error, english:""};
+  }
+  const ax = {};
+  if (/bigger|larger|too small|can'?t read|cannot read|small text|text size/.test(t)) ax.text_size = Math.min(3, P.v.size + 1);
+  if (/colou?r ?blind/.test(t)) ax.color_vision = /blue|yellow|trita/.test(t) ? "by" : "rg";
+  if (/dark mode|too bright|night mode/.test(t)) ax.theme = "dark";
+  if (/simple|too complicated|confus/.test(t)) ax.simple_mode = true;
+  if (/read.*aloud|read to me|can'?t see/.test(t)) ax.read_aloud = true;
+  if (Object.keys(ax).length) { TOOL.update_settings(ax); await wait(300); return {reply:"Done. I changed your settings: " + Object.entries(ax).map(([k]) => ({text_size:"bigger text", color_vision:"colour-blind friendly colours with symbols", theme:"dark mode", simple_mode:"simple mode with three big buttons", read_aloud:"I'll read my answers aloud"})[k]).join(", ") + ". You can change them any time in Settings.", english:""}; }
+  if (/remind|reminder|before.*run/.test(t)) {
+    TOOL.set_smart_topup({below_gb:1, add_gb:3}); await wait(400);
+    return {reply:"Done. I'll remind you 12 hours before your data runs out, and if you drop below 1 GB I'll add 3 GB from your group automatically.", english:""};
+  }
+  if (buy && /buy|get|add|need|want/.test(t)) {
+    const r = TOOL.buy_data({gb:+buy[1]}); await wait(400);
+    return {reply:`Done. I bought ${buy[1]} GB for SAR ${r.price_sar}. You now have ${gb(me().left)}.`, english:""};
+  }
+  const line = TOOL.check_line(); await wait(600);
+  if (/new phone|move|transfer/.test(t)) {
+    const r = TOOL.transfer_esim(); await wait(400);
+    if (r.ok) { TOOL.open_case({title:"eSIM moved to new phone", summary_en:"Visitor got a new phone. AI moved the eSIM to it and disabled the old profile.", status:"fixed"}); return {reply:"Done. I moved your eSIM to your new phone and switched off the old one. Restart the new phone and you're online.", english:""}; }
+  }
+  if (line.phone_locked) {
+    TOOL.order_physical_sim(); await wait(400);
+    TOOL.open_case({title:"Locked phone, physical SIM ordered", summary_en:"Phone is locked to the home carrier so the eSIM cannot install. AI ordered a physical SIM with the same number to the hotel reception.", status:"provider"});
+    return {reply:`Your phone is locked to another carrier, so the eSIM can't work on it. I've ordered a physical SIM with your same number to your hotel reception. It arrives today by 6 PM.${S.night ? " The telecom team starts at 8 AM, and your case is already waiting for them with a full summary, so nobody will ask you to repeat anything." : ""}`, english:""};
+  }
+  if (line.data_left_gb <= .05) {
+    const r = TOOL.add_data_from_group({gb:3}); await wait(400);
+    if (r.ok) { TOOL.open_case({title:"Data ran out", summary_en:"Data ran out. AI added 3 GB from the group pool. Visitor back online.", status:"fixed"}); return {reply:L.data[lang] || L.data.English, english:L.data.English}; }
+    TOOL.open_case({title:"Data ran out, needs approval", summary_en:"Data ran out. Top-ups need the leader's approval, so 3 GB is waiting for Abdullah.", status:"leader"});
+    return {reply:"Your data has run out. I've asked Abdullah to approve 3 GB and I'll tell you the moment it's added.", english:""};
+  }
+  TOOL.reinstall_esim(); await wait(400);
+  TOOL.open_case({title:"Connection problem", summary_en:"No fault found on the line. AI pushed a fresh eSIM profile and installed it.", status:"fixed"});
+  return {reply:L.fine[lang] || L.fine.English, english:L.fine.English};
+}
+async function onDevice(text) {
+  const t = text.toLowerCase();
+  log("ai", "On-device AI (offline)", "Understood the request on the phone. No internet used.");
+  await wait(600);
+  if (/buy|data|gb|internet/.test(t)) { await buyBySms(true); return {reply:"Done. I bought 5 GB by SMS (SAR 15). You're back online.", english:"", offlineCard:false}; }
+  if (/location|where am i|leader|send/.test(t)) { ensureTurn(); TOOL.share_location(); return {reply:"Done. I sent your exact GPS location to Abdullah by SMS.", english:""}; }
+  if (/hotel|lost|way|get back|direction/.test(t)) { ensureTurn(); row("do", `Route to your hotel opened on the saved map: ${HOTEL.dist}, about ${HOTEL.walk} walk`); S.vTab = "kit"; setTimeout(renderV, 1200); return {reply:`Your hotel is ${HOTEL.dist} away, about ${HOTEL.walk} on foot. I opened the saved map with the route. If you need help, show someone the help card.`, english:""}; }
+  if (/ambulance|emergency|hurt|sick|police|fire/.test(t)) { ensureTurn(); row("do", "Opened emergency numbers: 997 for an ambulance, 911 for any emergency"); row("do", "Sent your location to Abdullah by SMS"); sendLocation(); S.vTab = "kit"; setTimeout(renderV, 1400); return {reply:"Call 997 for an ambulance, or 911 for any emergency. I opened the numbers and sent your location to Abdullah.", english:""}; }
+  return {reply:"I'm offline, but I can buy data by SMS, send your location to your leader, show the way to your hotel, or open emergency numbers.", english:""};
+}
+async function liveAssistant(text) {
+  const history = S.chat.filter(m => m.type !== "act").slice(-8, -1).map(m => `${m.from === "me" ? "Visitor" : "Assistant"}: ${m.text}`).join("\n");
+  const prompt = `You are the Connected assistant inside a SIM app for visitors to Saudi Arabia (tourists, Umrah and Hajj pilgrims).
+Visitor: ${me().name}, in the Al-Noor Umrah group led by Abdullah, staying at ${HOTEL.name}. Chosen language: ${S.lang}.
+${S.night ? 'It is 3 AM: human support agents are offline until 8 AM. Never tell the visitor to wait for an agent; solve it now, and if the provider must act, say the case is already queued with a full summary for 8 AM.\n' : ''}Your job is to DO the work with your tools, not to give instructions. Never tell the visitor to go to settings or a store if a tool can do it.
+- Reply in the language of the visitor's latest message. Max 2 short, warm sentences that say what you DID.
+- For any SIM, data or eSIM problem: call check_line first, then fix it with the right tool (add_data_from_group if data is out, reinstall_esim for install problems, transfer_esim for a new phone, order_physical_sim if the phone is locked), then call open_case once with status fixed, provider or leader.
+- If they ask to buy data or change plan, do it directly with buy_data or change_plan.
+- If they ask for reminders or never running out, call set_smart_topup.
+- If they ask to block or allow apps, set a data limit or bedtime for their children, call family_controls (family: ${JSON.stringify(Object.fromEntries(Object.entries(S.fam).map(([k, v]) => [k, {status:v.st, blocked:Object.keys(v.apps).filter(a => v.apps[a]), limit_gb:v.limit, bedtime:v.bed}])))}).
+- If they ask to change how the app looks or works, or say they can't see or read it well, call update_settings (current: ${JSON.stringify(P.v)}). Don't call check_line or open_case for that.
+${history ? "Conversation so far:\n" + history + "\n" : ""}Visitor's latest message: """${text}"""
+When finished, answer with only JSON: {"reply": "in the visitor's language", "english": "English translation"}`;
+  const tools = TOOL_DEFS.map(([name, description, props]) => ({name, description, inputSchema:{type:"object", properties:props}, execute:async i => TOOL[name](i || {})}));
+  log("ai", "Claude is reading the message", "It chooses which tools to run on the account.");
+  const res = await AI.sample(prompt, {tools, cache:false});
+  const mt = (res.text || "").match(/\{[\s\S]*\}/);
+  let out; try { out = JSON.parse(mt ? mt[0] : ""); } catch { out = {reply:(res.text || "").trim(), english:""}; }
+  log("ai", "Claude replied", out.english || out.reply);
+  return out;
+}
+async function sendChat(text) {
+  text = (text || "").trim(); if (!text || S.chatBusy) return;
+  if (listening && AI.dict) AI.dict.stop().catch(() => {});
+  if (!S.introT) S.introT = clock();
+  S.chat.push({from:"me", text, t:clock()}); S.draft = ""; S.chatBusy = true; turn = null; renderV();
+  let out;
+  if (S.offline) out = await onDevice(text);
+  else if (AI.sample) { try { out = await liveAssistant(text); } catch (e) { out = await aiErr(e, () => scriptedOnline(text)); } }
+  else out = await scriptedOnline(text);
+  S.chatBusy = false; turn = null;
+  S.chat.push({from:"ai", text:out.reply || "…", en:out.english, t:clock()});
+  if (P.v.aloud && out.reply) speak(out.reply);
+  renderV(); renderL();
+}
+
+/* =====================================================================
+   LEADER
+   ===================================================================== */
+function renderL() {
+  const l = $("#l");
+  applyPrefs("l", l);
+  const keep = $(".body", l)?.scrollTop || 0;
+  let html = "";
+  if (S.l === "login") html = lLogin();
+  else if (S.l === "create") html = lCreate();
+  else if (S.l === "qr") html = lQR();
+  else html = S.lTab === "settings" ? `${statusL()}${settingsScreen("l")}${tabsL()}` : {overview:lOverview, map:lMap, members:lMembers, cases:lCases}[S.lTab]();
+  if (S.toast && S.l === "app") html += `<div class="toast" role="status"><b>${esc(S.toast.title)}</b>${esc(S.toast.text)}</div>`;
+  l.innerHTML = html;
+  const b = $(".body", l); if (b) b.scrollTop = keep;
+  S.flash = null;
+}
+let toastTimer;
+function showToast(title, text) { S.toast = {title, text}; renderL(); clearTimeout(toastTimer); toastTimer = setTimeout(() => { S.toast = null; renderL(); }, 3800); }
+function tabsL() {
+  const open = S.cases.filter(c => c.status !== "fixed").length;
+  const req = (S.joinReq ? 1 : 0) + S.requests.length;
+  const t = [["overview", "Overview", ICON.dash, 0], ["map", "Map", ICON.map, S.offline ? "!" : 0], ["members", "My group", ICON.people, req], ["cases", "Cases", ICON.cases, open]];
+  return `<nav class="tabs" style="grid-template-columns:repeat(4,minmax(0,1fr))">${t.map(([id, label, ic, pip]) =>
+    `<button class="tab" data-ltab="${id}" ${S.lTab === id ? 'aria-current="page"' : ""}>${pip ? `<span class="pip">${pip}</span>` : ""}${ic}${label}</button>`).join("")}</nav>`;
+}
+function lLogin() {
+  const code = "482916".split(""), sent = S.otp > 0;
+  return `${statusL()}<div class="body">
+    <div class="hero-logo" style="width:64px;height:64px;margin:22px 0 14px">${logo()}</div>
+    <h1 class="h">Group leader sign in</h1>
+    <p class="sub">For Umrah, Hajj and tour group leaders. See every member's SIM, data and location in one place.</p>
+    <div class="field"><label for="ph">Mobile number</label><input class="input" id="ph" value="${LEADER_PHONE}" inputmode="tel"></div>
+    ${sent ? `<div class="field"><label>Code sent by SMS</label><div class="otp">${code.map((c, i) => `<span class="${i < S.otp ? "f" : ""}">${i < S.otp ? c : ""}</span>`).join("")}</div>${S.otp >= 6 ? `<div class="ok-note">${SPARK} Code filled in automatically</div>` : ""}</div>` : ""}
+  </div><div class="foot"><button class="btn" id="l-next" ${sent && S.otp < 6 ? "disabled" : ""}>${!sent ? "Send code" : S.otp < 6 ? "Waiting for code…" : "Sign in"}</button></div>`;
+}
+function lCreate() {
+  return `${statusL()}<div class="body">
+    <h1 class="h" style="margin-top:12px">Create your group</h1>
+    <p class="sub">Members join by scanning a QR code. You choose who gets in.</p>
+    <div class="field"><label for="gname">Group name</label><input class="input" id="gname" value="Al-Noor Umrah group"></div>
+    <div class="field"><label for="gcity">Where</label><input class="input" id="gcity" value="Makkah, then Madinah"></div>
+    <div class="field"><label for="gdates">Trip length</label><input class="input" id="gdates" value="12 days"></div>
+    <div class="set" style="margin-top:16px"><div class="t"><b>Ask me before people join</b>New members wait until you accept them</div><button class="switch" role="switch" aria-checked="${S.approval}" data-sw="approval" aria-label="Ask me before people join"></button></div>
+    <div class="set"><div class="t"><b>Let the AI top up members</b>Up to 5 GB from the group's data when someone runs out</div><button class="switch" role="switch" aria-checked="${S.auto}" data-sw="auto" aria-label="Let the AI top up members"></button></div>
+  </div><div class="foot"><button class="btn" id="l-create">Create group and QR code</button></div>`;
+}
+function lQR() {
+  return `${statusL()}<div class="body" style="text-align:center">
+    <h1 class="h" style="margin-top:12px">Your group is ready</h1>
+    <p class="sub">Show this to your members, print it on their group card, or send it in your group chat.</p>
+    <div class="qr-big">${qrSVG("NOOR-42")}<code>NOOR-42</code><span class="small">${S.approval ? "You'll approve each person who scans it" : "Anyone with the code joins straight away"}</span></div>
+  </div><div class="foot"><button class="btn" id="l-done">Go to my dashboard</button></div>`;
+}
+function counts() {
+  let ok = OTHERS, low = 0, bad = 0, off = 0, inv = 0;
+  S.members.forEach(m => { const s = st(m); if (s === "ok") ok++; else if (s === "low") { low++; ok++; } else if (s === "bad") bad++; else if (s === "off") off++; else inv++; });
+  return {ok, low, bad:bad + off, off, inv};
+}
+function fallbackBrief() {
+  const c = counts();
+  const lows = S.members.filter(m => st(m) === "low").map(m => first(m.name));
+  const bads = S.members.filter(m => ["bad", "off"].includes(st(m))).map(m => first(m.name));
+  let t = `${c.ok} of ${total()} members are online. `;
+  if (lows.length) t += `${lows.join(" and ")} will run out within a day, before tomorrow's bus to Madinah, so top them up today. `;
+  if (bads.length) t += `${bads.join(" and ")} ${bads.length > 1 ? "are" : "is"} offline or out of data. `;
+  if (S.joinReq) t += `${first(S.joinReq.name)} is waiting for you to accept the join request.`;
+  return t.trim();
+}
+async function makeBrief() {
+  S.briefBusy = true; renderL();
+  log("ai", "Daily brief", "Reading every member's SIM, data use and location to write the brief.");
+  const data = S.members.map(m => ({name:m.name, language:m.lang, sim:m.sim, offline:!!(m.you && S.offline), data_left_gb:r1(m.left), avg_daily_gb:m.daily, hours_until_empty:m.sim === "on" && m.left > 0 ? Math.round(m.left / m.daily * 24) : 0}));
+  if (AI.sample) {
+    try {
+      const r = await AI.sample(`Write a daily brief for an Umrah group leader in simple English: at most 3 short sentences, plain text.
+Group: Al-Noor, ${total()} members, Makkah, day 3 of 12. Tomorrow 7 AM the group takes the bus to Madinah. ${OTHERS} other members are fine.
+Pending join request: ${S.joinReq ? S.joinReq.name : "none"}. Open cases: ${JSON.stringify(S.cases.filter(c => c.status !== "fixed").map(c => ({member:c.member, title:c.title})))}
+Members (JSON): ${JSON.stringify(data)}
+Say how many are online, who will run out soon (and when) and who needs help, and what to do first.`, {modelTier:"quick", cache:false});
+      S.briefText = (r.text || "").trim() || fallbackBrief();
+      log("ai", "Claude wrote the brief", S.briefText);
+    } catch (e) { S.briefText = await aiErr(e, () => fallbackBrief()); }
+  } else { await wait(800); S.briefText = fallbackBrief(); log("ai", "Brief written (scripted)", S.briefText); }
+  S.briefBusy = false; renderL();
+}
+function alertsHTML() {
+  const a = [];
+  if (S.joinReq) a.push(`<div class="alert req"><div class="t"><b>${esc(S.joinReq.name)} wants to join</b>Scanned your ${esc(S.joinReq.via)}. Speaks ${esc(S.joinReq.lang)}.</div><div class="bt"><button class="pill" id="j-accept">Accept</button><button class="pill ghost" id="j-decline">Decline</button></div></div>`);
+  S.requests.forEach((r, i) => a.push(`<div class="alert req"><div class="t"><b>${esc(r.member)} needs ${r.gb} GB</b>The assistant checked the line: data is out. Approve to send it.</div><button class="pill" data-approve="${i}">Approve</button></div>`));
+  S.members.forEach(m => {
+    const s = st(m);
+    if (s === "off") a.push(`<div class="alert off"><div class="t"><b>${esc(m.name)} is offline</b>${esc(locText(m))}</div><button class="pill" data-locate="${m.id}">On map</button></div>`);
+    else if (s === "bad" && m.sim === "off") { const cs = S.cases.find(x => x.member === m.name && x.status !== "fixed"); a.push(`<div class="alert bad"><div class="t"><b>${esc(m.name)}'s SIM is off</b>${cs ? `Case ${esc(cs.id)} is with the telecom provider.` : ""}</div><button class="pill" data-ltab="cases">View case</button></div>`); }
+    else if (s === "bad") a.push(`<div class="alert bad"><div class="t"><b>${esc(m.name)} is out of data</b>Speaks ${esc(m.lang)}.</div><button class="pill" data-top="${m.id}">Add 5 GB</button></div>`);
+    else if (s === "low") a.push(`<div class="alert"><div class="t"><b>${esc(m.name)} runs out in about ${Math.max(1, Math.round(m.left / m.daily * 24))} hours</b><em>AI forecast</em> from daily use, before tomorrow's bus to Madinah.</div><button class="pill" data-top="${m.id}">Add 5 GB</button></div>`);
+  });
+  return a.join("");
+}
+
+/* ---------- leader dashboard ---------- */
+function lOverview() {
+  const c = counts();
+  const week = [38, 41, 36, 52, 47, 44, 21];
+  const days = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Today"];
+  const wmax = Math.max(...week);
+  const poolDays = Math.floor(S.pool / 6);
+  const langs = [["Urdu", 14], ["Malay", 9], ["Hausa", 8], ["Bengali", 6], ["Turkish", 5]];
+  const lowCount = S.members.filter(m => st(m) === "low").length;
+  return `${statusL()}<div class="body">
+    <div class="lh"><button class="gear" data-ltab="settings" aria-label="Settings">${ICON.gear}</button><div class="hi">Good morning, Abdullah</div><h3>Al-Noor Umrah group</h3><div class="m">Makkah, day 3 of 12, ${total()} members</div></div>
+    <div class="brief"><span class="ai-tag">${SPARK_W} AI daily brief</span><p>${S.briefBusy ? DOTS : esc(S.briefText || "Tap refresh to get today's brief.")}</p>
+      <div class="acts"><button id="brief-refresh">Refresh</button>${AI.tts && S.briefText ? `<button data-say="${esc(S.briefText)}">${SPEAK} Listen</button>` : ""}</div></div>
+    <div class="kpis"><div class="kpi ok"><b>${c.ok}</b><small>Online now</small></div><div class="kpi low"><b>${c.low}</b><small>Running low (AI forecast)</small></div>
+      <div class="kpi bad"><b>${c.bad}</b><small>Offline or out of data</small></div><div class="kpi req"><b>${(S.joinReq ? 1 : 0) + S.requests.length}</b><small>Waiting for you</small></div></div>
+    <div class="sec">Needs your attention</div>
+    ${alertsHTML() || `<p class="small">Nothing right now. The AI tells you before anyone runs out.</p>`}
+    <div class="panel"><div class="ph"><b>Tomorrow, 7:00 AM: bus to Madinah</b><span>From your plan</span></div>
+      <p>${lowCount ? `${lowCount} member${lowCount > 1 ? "s are" : " is"} forecast to run out on the way. Top them up tonight.` : "Everyone has enough data for the trip."} Offline maps for Madinah download to every phone tonight on hotel Wi-Fi.</p></div>
+    <div class="panel"><div class="ph"><b>Group data pool</b><span>${esc(gb(S.pool))} left</span></div>
+      <div class="hbar"><span>Used</span><div><i style="width:${Math.min(100, (150 - S.pool) / 150 * 100)}%"></i></div><b>${150 - S.pool}</b></div>
+      <p><b>AI forecast:</b> at this week's top-up rate (about 6 GB a day) the pool lasts about ${poolDays} days, past the end of your trip.</p></div>
+    <div class="panel"><div class="ph"><b>Data the group used</b><span>GB per day</span></div>
+      <div class="bars">${week.map((v, i) => `<div class="col"><em>${v}</em><i class="${i === 6 ? "hi" : ""}" style="height:${v / wmax * 62}px"></i><small>${days[i]}</small></div>`).join("")}</div></div>
+    <div class="panel"><div class="ph"><b>Problems fixed by AI</b><span>This week</span></div>
+      <div class="hbar"><span>${S.weekFixed} of ${S.weekTotal}</span><div><i style="width:${S.weekFixed / S.weekTotal * 100}%"></i></div><b>${Math.round(S.weekFixed / S.weekTotal * 100)}%</b></div>
+      <p>The rest went to the telecom provider or to you, each with one tracking number.</p></div>
+    <div class="panel"><div class="ph"><b>Languages in your group</b><span>The AI answers each in their own</span></div>
+      ${langs.map(([k, v]) => `<div class="hbar"><span>${k}</span><div><i style="width:${v / 14 * 100}%"></i></div><b>${v}</b></div>`).join("")}</div>
+    <p class="small" style="margin-top:12px">Charts use sample data for the demo.</p>
+  </div>${tabsL()}`;
+}
+
+/* ---------- map ---------- */
+function locText(m) {
+  const l = m.loc;
+  if (l.src === "live") return "Live location.";
+  if (l.src === "last") return `Last known location, ${l.ago}. Phone not reachable.`;
+  if (l.src === "network") return "Approximate location from the telecom network, within about 150 m.";
+  if (l.src === "bluetooth") return `Seen by ${l.by}'s phone nearby over Bluetooth, a few metres away.`;
+  if (l.src === "sms") return "Exact GPS location sent by SMS.";
+  return "";
+}
+function dotSVG(m, sel) {
+  const {x, y, src} = m.loc, s = st(m);
+  const fill = src === "live" || src === "sms" ? (s === "low" ? "var(--warn)" : s === "bad" ? "var(--red)" : "var(--blue)") : "var(--grey)";
+  let g = "";
+  if (src === "network") g += `<circle cx="${x}" cy="${y}" r="9" fill="rgba(91,192,240,.18)" stroke="#5BC0F0" stroke-width=".6" stroke-dasharray="1.6 1.2"/>`;
+  if (src === "bluetooth") { const by = S.members.find(o => first(o.name) === m.loc.by); if (by) g += `<line x1="${by.loc.x}" y1="${by.loc.y}" x2="${x}" y2="${y}" stroke="#5B3FA8" stroke-width=".7" stroke-dasharray="1.4 1"/>`; }
+  if (src === "live" && s !== "bad") g += `<circle cx="${x}" cy="${y}" r="3.4" style="fill:${fill}" class="pulse"/>`;
+  g += `<circle cx="${x}" cy="${y}" r="${sel ? 4.4 : 3.6}" style="fill:${fill}" stroke="${sel ? "#0B1F3A" : "#fff"}" stroke-width="${sel ? 1 : .8}" ${src === "last" ? 'stroke-dasharray="1.2 .8"' : ""}/>`;
+  g += `<text x="${x}" y="${y + 1.1}" font-size="2.9" text-anchor="middle" fill="#fff" font-weight="700" pointer-events="none">${esc(initials(m.name))}</text>`;
+  if (src !== "live") g += `<text x="${x}" y="${y - 5.6}" font-size="2.6" text-anchor="middle" fill="#3B5372" pointer-events="none">${src === "last" ? esc(m.loc.ago) : src === "network" ? "network" : src === "bluetooth" ? "via " + esc(m.loc.by) : "SMS"}</text>`;
+  return `<g class="dotbtn" data-sel="${m.id}" role="button" tabindex="0" aria-label="${esc(m.name)}: ${esc(locText(m))}">${g}</g>`;
+}
+function lMap() {
+  const sel = S.members.find(m => m.id === S.sel);
+  return `${statusL()}<div class="body">
+    <div class="lh"><h3 style="margin-top:6px">Where everyone is</h3><div class="m">Live for online members. For offline members, the best location we can still get.</div></div>
+    <div class="map"><svg viewBox="0 0 100 90" role="img" aria-label="Map of group members around Masjid al-Haram">
+      <rect width="100" height="90" fill="#E9EEF5"/>
+      <path d="M0 48 H100 M52 0 V90 M0 14 L100 34 M18 0 L32 90 M70 0 L84 90" stroke="#fff" stroke-width="3" fill="none"/>
+      <rect x="6" y="56" width="14" height="10" rx="2" fill="#DCE3EE"/><rect x="60" y="70" width="16" height="12" rx="2" fill="#DCE3EE"/><rect x="78" y="44" width="14" height="10" rx="2" fill="#DCE3EE"/>
+      <rect x="36" y="34" width="28" height="22" rx="5" fill="#DCE3EE" stroke="#C9D3E2"/><text x="50" y="39.5" font-size="3.2" text-anchor="middle" fill="#3B5372">Masjid al-Haram</text>
+      <rect x="47" y="22" width="6" height="9" rx="1" fill="#C9D3E2"/><text x="50" y="20" font-size="2.8" text-anchor="middle" fill="#3B5372">Clock Tower</text>
+      <rect x="80" y="18" width="9" height="7" rx="1.5" fill="#0B1F3A"/><text x="84.5" y="15.5" font-size="2.8" text-anchor="middle" fill="#0B1F3A" font-weight="700">Group hotel</text>
+      <circle cx="26" cy="28" r="2.2" fill="#B9770E"/><text x="26" y="24" font-size="2.8" text-anchor="middle" fill="#0B1F3A">Meeting point</text>
+      ${OTHER_DOTS.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.5" fill="#2B63D1" opacity=".55"/>`).join("")}
+      ${S.members.map(m => dotSVG(m, m.id === S.sel)).join("")}
+    </svg>
+    <div class="legend"><span><i style="background:var(--blue)"></i>Live</span><span><i style="background:#93A3B8"></i>Offline, last known</span><span><i style="background:#5BC0F0"></i>Network area</span><span><i style="background:#5B3FA8"></i>Seen by a member</span><span><i style="background:#2B63D1;opacity:.55"></i>${OTHERS} others</span></div></div>
+    ${sel ? `<div class="locard"><b>${esc(sel.name)}</b>${esc(locText(sel))} Speaks ${esc(sel.lang)}. ${sel.sim === "on" ? esc(gb(sel.left)) + " left." : ""}</div>` : `<p class="small" style="margin-top:8px">Tap a person to see how their location was found.</p>`}
+    <div class="locard"><b>How we find someone who goes offline</b>
+      <div class="src">
+        <div><i style="background:#93A3B8">1</i><span><b style="display:inline;font-size:12.5px">Last known location</b>, right away, with the time it was sent.</span></div>
+        <div><i style="background:#5BC0F0">2</i><span><b style="display:inline;font-size:12.5px">Network location</b> from the telecom partner's cell towers, while the phone has a signal (about 150 m).</span></div>
+        <div><i style="background:#5B3FA8">3</i><span><b style="display:inline;font-size:12.5px">Seen by a group member</b>: a nearby member's phone picks up the offline phone over Bluetooth and relays it.</span></div>
+        <div><i style="background:#1747A6">4</i><span><b style="display:inline;font-size:12.5px">SMS location</b>: the offline phone texts its GPS position, no internet needed.</span></div>
+      </div><p class="small" style="margin-top:8px">Members agree to location sharing when they join, only for the trip.</p></div>
+  </div>${tabsL()}`;
+}
+
+/* ---------- members ---------- */
+function lMembers() {
+  const list = S.members.map(m => {
+    const s = st(m);
+    const tag = s === "inv" ? `<span class="tag inv">Setting up</span>` : s === "off" ? `<span class="tag off">Offline</span>` : m.sim === "off" ? `<span class="tag bad">SIM off</span>` : `<span class="tag ${s}">${esc(gb(m.left))}</span>`;
+    const open = S.open === m.id;
+    const acts = !open ? "" : S.confirmRemove === m.id
+      ? `<div class="mem-acts"><p>Remove ${esc(first(m.name))} from the group? Their SIM keeps working, but you won't see them anymore.</p><button class="pill red" data-remove="${m.id}">Remove</button><button class="pill ghost" data-cancel="1">Cancel</button></div>`
+      : `<div class="mem-acts"><button class="pill" data-top="${m.id}">Add 5 GB</button><button class="pill ghost" data-locate="${m.id}">Show on map</button><button class="pill red" data-askremove="${m.id}">Remove</button></div>`;
+    return `<div class="mem ${S.flash === m.id ? "new" : ""}"><button class="mem-row" data-open="${m.id}" aria-expanded="${open}"><div class="av">${esc(initials(m.name))}</div><div class="n"><b>${esc(m.name)}${m.you ? " (new)" : ""}</b><small>${esc(m.lang)}${m.op ? ", " + esc(coName(m.op)) : ""}${m.kid ? (S.fam[m.id] && S.fam[m.id].st === "accepted" ? ", in Ahmed's family" : `, age ${m.age}`) : ""}</small>
+      <div class="bar2 ${s === "low" ? "low" : ""}"><i style="transform:scaleX(${m.total ? Math.min(1, m.left / m.total) : 0})"></i></div></div>${tag}</button>${acts}</div>`;
+  }).join("");
+  return `${statusL()}<div class="body">
+    <div class="lh"><h3 style="margin-top:6px">My group</h3><div class="m">${total()} members. Tap someone to top up, find or remove them.</div></div>
+    <div class="invite" style="margin-top:12px">${qrSVG("NOOR-42")}<div class="t"><b>Invite people</b>Members scan this or type <code>NOOR-42</code>.<br><button class="link" id="show-qr" style="font-size:13px;margin-top:4px">Show full screen</button></div></div>
+    <div class="set"><div class="t"><b>Ask me before people join</b>${S.approval ? "New members wait for you" : "Anyone with the code joins at once"}</div><button class="switch" role="switch" aria-checked="${S.approval}" data-sw="approval" aria-label="Ask me before people join"></button></div>
+    <div class="set"><div class="t"><b>Let the AI top up members</b>Group data: ${esc(gb(S.pool))} left</div><button class="switch" role="switch" aria-checked="${S.auto}" data-sw="auto" aria-label="Let the AI top up members"></button></div>
+    ${S.joinReq || S.requests.length ? `<div class="sec">Waiting for you</div>${alertsHTML().split('<div class="alert ').filter(x => x.startsWith("req")).map(x => '<div class="alert ' + x).join("")}` : ""}
+    <div class="sec">Members <span>${OTHERS} more are fine</span></div>
+    <div class="members">${list}</div>
+    <button class="btn dark" id="top-all" style="margin-top:12px">Top up everyone running low</button>
+  </div>${tabsL()}`;
+}
+function lCases() {
+  const owners = ["Connected AI", "Group leader", "Telecom provider"];
+  const idx = {fixed:0, leader:1, provider:2}, label = {fixed:"Fixed by AI", leader:"Waiting for you", provider:"With telecom provider"}, cls = {fixed:"ok", leader:"low", provider:"low"};
+  return `${statusL()}<div class="body">
+    <div class="lh"><h3 style="margin-top:6px">Cases</h3><div class="m">One tracking number per problem, so nobody repeats their story.</div></div>
+    <div style="margin-top:14px">${S.cases.map(c => `<div class="casec"><div class="top"><b>${esc(c.id)}: ${esc(c.title)}</b><span class="tag ${cls[c.status]}">${esc(label[c.status])}</span></div>
+      <div class="who">${esc(c.member)}, ${esc(c.time)}</div>${c.summary ? `<div class="sum"><span>${SPARK} AI summary, translated</span>${esc(c.summary)}</div>` : ""}
+      <div class="owner">${owners.map((o, i) => `<span class="${i === idx[c.status] ? "on" : ""}">${o}</span>`).join("")}</div></div>`).join("")}</div>
+  </div>${tabsL()}`;
+}
+
+/* ---------- leader actions ---------- */
+async function leaderNext() {
+  if (S.otp === 0) { log("event", "Leader sign in", `Code sent by SMS to ${LEADER_PHONE}.`); for (let i = 1; i <= 6; i++) { S.otp = i; renderL(); await wait(150); } return; }
+  if (S.otp >= 6) { S.l = "create"; renderL(); log("event", "Leader signed in", "Abdullah is creating his group."); }
+}
+function topUp(id, amount = 5) {
+  const m = S.members.find(x => x.id === id); if (!m || m.sim === "setup") return;
+  S.pool -= amount; m.left += amount; m.total = Math.max(m.total, m.left); S.flash = m.id;
+  log("event", "Leader added data", `${amount} GB to ${m.name}. Group pool: ${gb(S.pool)}.`);
+  if (m.you) { if (S.offline) backOnline(`Abdullah added ${amount} GB.`); notify({title:`Abdullah added ${amount} GB`, text:`You now have ${gb(m.left)}.`, actions:[{label:"OK", fn:"dismiss"}]}); }
+  renderL(); renderV();
+}
+function approve(i) {
+  const r = S.requests.splice(i, 1)[0]; if (!r) return;
+  const m = S.members.find(x => x.name === r.member); if (!m) return;
+  S.pool -= r.gb; m.left += r.gb; m.total = Math.max(m.total, m.left); S.flash = m.id;
+  const cs = S.cases.find(c => c.member === m.name && c.status === "leader"); if (cs) { cs.status = "fixed"; cs.summary += " The leader approved it and the visitor is back online."; S.weekFixed++; }
+  log("event", "Leader approved", `${r.gb} GB for ${m.name}.`);
+  if (m.you) { if (S.offline) backOnline("Leader approved data."); notify({title:`Abdullah approved ${r.gb} GB`, text:`You're back online with ${gb(m.left)}.`, actions:[{label:"OK", fn:"dismiss"}]}); }
+  renderL(); renderV();
+}
+function removeMember(id) {
+  const m = S.members.find(x => x.id === id); if (!m) return;
+  S.members = S.members.filter(x => x.id !== id); S.open = null; S.confirmRemove = null;
+  log("event", "Member removed", `${m.name} was removed from the group. Their SIM keeps working.`);
+  if (m.you) { S.v = "removed"; S.offline = false; S.notif = null; }
+  renderL(); renderV();
+}
+
+/* =====================================================================
+   EVENTS
+   ===================================================================== */
+document.addEventListener("click", e => {
+  const g = e.target.closest("[data-sel]"); if (g) { S.sel = g.dataset.sel; renderL(); return; }
+  const t = e.target.closest("button"); if (!t) return;
+  const d = t.dataset;
+  if (d.view) return setView(d.view);
+  if (t.id === "restart" || t.id === "restart-v") return restart();
+  if (d.say) return speak(d.say);
+  if (d.mic) return micClick(d.mic);
+  if (d.pref) { const side = d.side, cur = P[side][d.pref]; const val = d.val === "toggle" ? !cur : d.pref === "size" ? +d.val : d.val; setPref(side, d.pref, val); return; }
+  if (d.resetPrefs) { P[d.resetPrefs] = {...PREF0, ...fromPhone}; savePrefs(); log("event", "Settings reset", "Back to the phone's own settings."); renderV(); renderL(); return; }
+  if (d.city) { const i = S.cities.indexOf(d.city); i < 0 ? S.cities.push(d.city) : S.cities.splice(i, 1); S.planResult = null; return renderV(); }
+  if (t.id === "grp-route") { GROUP_ROUTE.forEach(id => { if (!S.cities.includes(id)) S.cities.push(id); }); S.planResult = null; log("event", "Group route added", "From the Al-Noor group's itinerary: Makkah, the road, Madinah."); return renderV(); }
+  if (t.id === "use-loc") { S.locBusy = true; renderV(); setTimeout(() => { S.locBusy = false; S.locCity = "makkah"; if (!S.cities.includes("makkah")) S.cities.unshift("makkah"); S.planResult = null; log("event", "Location service", "Phone location: Makkah (simulated)."); renderV(); }, 900); return; }
+  if (d.cov) { S.covCo = d.cov; return renderV(); }
+  if (t.id === "cov-prep") return covPrep();
+  if (t.id === "d-leave") return leaveCity();
+  if (d.famInvite) { const k = kidOf(d.famInvite); S.fam[d.famInvite].st = "invited"; log("event", "Family request sent", `Ahmed asked ${k.name} (${k.age}) to join his family team inside Al-Noor group. ${first(k.name)} must accept.`); return renderV(); }
+  if (d.kidview) { S.kidView = d.kidview; return renderV(); }
+  if (d.kidclose) { S.kidView = null; return renderV(); }
+  if (d.kidAcc) { const id = S.kidView, k = kidOf(id); S.fam[id].st = "accepted"; S.kidView = null; log("event", "Family request accepted", `${k.name} accepted. Ahmed can now set data limits and block apps on mobile data.`); showToast("Family team", `${k.name} joined Ahmed's family team.`); notify({title:`${first(k.name)} accepted`, text:`${first(k.name)} is in your family now. You can set a daily limit and choose which apps use mobile data.`, actions:[{label:"OK", fn:"dismiss"}]}); return renderV(); }
+  if (d.kidDec) { const id = S.kidView, k = kidOf(id); S.fam[id].st = "declined"; S.kidView = null; log("event", "Family request declined", `${k.name} declined.`); return renderV(); }
+  if (d.famApp) { const f = S.fam[d.famApp]; famBlock(d.famApp, [d.app], !f.apps[d.app]); return renderV(); }
+  if (d.famBed) { const f = S.fam[d.famBed]; f.bed = !f.bed; log("event", "Parent setting", `${first(kidOf(d.famBed).name)}: bedtime ${f.bed ? "on, no data 11 PM to 6 AM" : "off"}.`); return renderV(); }
+  if (d.famLimit) { S.fam[d.famLimit].limit = +d.val; log("event", "Parent setting", `${first(kidOf(d.famLimit).name)}: daily limit ${+d.val ? d.val + " GB" : "removed"}.`); return renderV(); }
+  if (d.famAi) { const f = S.fam[d.famAi]; famBlock(d.famAi, [d.app], true, "ai"); f.bed = true; addDid(`Blocked ${appName(d.app)} on ${first(kidOf(d.famAi).name)}'s data and turned on bedtime`); return renderV(); }
+  if (d.kidAsk) { const id = S.kidView, k = kidOf(id); S.fam[id].req = d.kidAsk; log("event", "Child request", `${k.name} asked for 30 minutes of ${appName(d.kidAsk)}.`); renderV(); setTimeout(() => { S.kidView = null; notify({title:`${first(k.name)} asks for 30 minutes of ${appName(d.kidAsk)}`, text:"Allow it from your Family tab. It switches off again by itself after 30 minutes.", actions:[{label:"Open Family", fn:"famOpen"}, {label:"Later", fn:"dismiss"}]}); }, 900); return; }
+  if (d.famReq) { const id = d.famReq, f = S.fam[id], a = f.req, k = kidOf(id); f.req = null; if (d.ok === "1") { f.apps[a] = false; log("event", "Parent allowed", `${first(k.name)} gets 30 minutes of ${appName(a)}. It blocks again automatically.`); setTimeout(() => { f.apps[a] = true; renderV(); }, 8000); } else log("event", "Parent said not now", `${first(k.name)}'s request for ${appName(a)} was declined.`); return renderV(); }
+  if (d.sask) { S.vTab = "assistant"; if (!S.introT) S.introT = clock(); renderV(); return sendChat(d.sask); }
+  if (d.notif) { const n = S.notif; if (n) NOTIF_FN[n.actions[+d.notif].fn](); return; }
+  // visitor
+  if (d.lang) { S.lang = d.lang; S.trip = ""; return renderV(); }
+  if (d.go === "scan") return startScan();
+  if (d.go) { S.v = d.go; if (d.go === "app") { S.vTab = "home"; S.switching = false; } return renderV(); }
+  if (t.id === "join-code") return submitJoin(true);
+  if (t.id === "join-scan") return submitJoin(false);
+  if (d.trip) { S.trip = d.trip; renderV(); return findPlan(); }
+  if (t.id === "find-plan") return findPlan();
+  if (d.plan) return choosePlan(d.plan);
+  if (d.vtab) { S.vTab = d.vtab; if (d.vtab === "assistant" && !S.introT) S.introT = clock(); return renderV(); }
+  if (t.id === "auto-rule") { S.autoRule.on = !S.autoRule.on; log("event", "Smart top-up", S.autoRule.on ? "Turned on by the visitor." : "Turned off by the visitor."); return renderV(); }
+  if (t.id === "d-low") return demoLow();
+  if (t.id === "d-spike") return demoSpike();
+  if (t.id === "d-off") return S.offline ? (me().left = Math.max(me().left, 2), backOnline("Connected to hotel Wi-Fi.")) : goOffline();
+  if (t.id === "d-lock") { S.phoneLocked = !S.phoneLocked; log("event", "Demo: phone changed", S.phoneLocked ? "Now using a phone locked to another carrier." : "Back to an eSIM-ready phone."); return renderV(); }
+  if (d.cof) { S.coFilter = d.cof; return renderV(); }
+  if (t.id === "switch-co") { S.switching = true; S.v = "plan"; S.planResult = null; S.coFilter = "all"; renderV(); return; }
+  if (d.backHome) { S.switching = false; S.v = "app"; S.vTab = "home"; return renderV(); }
+  if (t.id === "d-night") { S.night = !S.night; log("event", S.night ? "Demo: 3 AM" : "Demo: daytime", S.night ? "The telecom company's support desks are closed. The AI assistant still answers and fixes problems, 24/7." : "Back to daytime."); renderV(); renderL(); return; }
+  if (t.id === "k-buy") return buyBySms();
+  if (t.id === "k-loc") return sendLocation();
+  if (d.call) { log("event", "Emergency call (demo)", `In the real app this calls ${d.call} straight away, even with no credit.`); return notify({title:`Calling ${d.call}`, text:"Demo only: no call is made. In the real app the call starts at once and your location is sent to your leader.", actions:[{label:"OK", fn:"dismiss"}]}); }
+  if (d.ask) return sendChat(d.ask);
+  // leader
+  if (t.id === "l-next") return leaderNext();
+  if (t.id === "l-create") { S.l = "qr"; log("event", "Group created", `QR code and code NOOR-42 ready. Approval ${S.approval ? "on" : "off"}, AI top-ups ${S.auto ? "on" : "off"}.`); return renderL(); }
+  if (t.id === "l-done") { S.l = "app"; S.lTab = "overview"; renderL(); return makeBrief(); }
+  if (t.id === "show-qr") { S.l = "qr"; return renderL(); }
+  if (d.ltab) { S.lTab = d.ltab; return renderL(); }
+  if (d.sw) { S[d.sw] = !S[d.sw]; log("event", "Leader setting", d.sw === "approval" ? (S.approval ? "New members need approval." : "New members join straight away.") : (S.auto ? "AI may add up to 5 GB automatically." : "AI must ask before adding data.")); renderL(); if (S.v === "scan") renderV(); return; }
+  if (t.id === "brief-refresh") return makeBrief();
+  if (t.id === "j-accept") { log("event", "Leader accepted", `${S.joinReq.name} can join.`); return acceptJoin(); }
+  if (t.id === "j-decline") { log("event", "Leader declined", `${S.joinReq.name} was not let in.`); S.joinReq = null; S.v = "declined"; renderV(); return renderL(); }
+  if (d.top) return topUp(d.top);
+  if (d.approve) return approve(+d.approve);
+  if (d.locate) { S.sel = d.locate; S.lTab = "map"; return renderL(); }
+  if (d.open) { S.open = S.open === d.open ? null : d.open; S.confirmRemove = null; return renderL(); }
+  if (d.askremove) { S.confirmRemove = d.askremove; return renderL(); }
+  if (d.cancel) { S.confirmRemove = null; return renderL(); }
+  if (d.remove) return removeMember(d.remove);
+  if (t.id === "top-all") {
+    const lows = S.members.filter(m => ["low", "bad"].includes(st(m)) && m.sim === "on"); if (!lows.length) return;
+    lows.forEach(m => { S.pool -= 3; m.left += 3; m.total = Math.max(m.total, m.left); });
+    log("event", "Leader topped up", `3 GB each for ${lows.map(m => m.name).join(", ")}.`);
+    renderL(); renderV();
+  }
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.closest && e.target.closest("[data-sel]")) { S.sel = e.target.closest("[data-sel]").dataset.sel; renderL(); }
+  if (e.target.id === "trip" && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); findPlan(); }
+});
+document.addEventListener("submit", e => { if (e.target.id === "chat-form") { e.preventDefault(); sendChat($("#draft").value); } });
+document.addEventListener("input", e => { if (e.target.id === "trip") S.trip = e.target.value; if (e.target.id === "draft") S.draft = e.target.value; });
+
+function setView(v) {
+  $("#stage").dataset.view = v;
+  document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === v)));
+  try { localStorage.setItem("connected-view", v); } catch {}
+}
+function applyOp(id, quiet) {
+  OP = OPS[id] || OPS.connected;
+  const r = document.documentElement.style;
+  r.setProperty("--blue", OP.c1); r.setProperty("--blue-2", OP.c2); r.setProperty("--sky", OP.sky); r.setProperty("--tint", OP.tint);
+  const sel = $("#op"); if (sel) sel.value = OP.id;
+  const br = $("#brand"); if (br) br.innerHTML = logo() + esc(OP.app) + " <small>Demo</small>";
+  if (!quiet) log("event", "Operator switched", OP.id === "connected" ? "Back to the Connected brand." : `Same platform, now running as ${OP.app} for ${OP.name}: its name, colors, plans and APIs. Nothing else changes.`);
+  renderV(); renderL();
+}
+document.addEventListener("change", e => {
+  const ls = e.target.dataset && e.target.dataset.langsel;
+  if (ls === "v") { S.lang = e.target.value; log("event", "Visitor setting", `Language: ${S.lang}.`); renderV(); return; }
+  if (ls === "l") { P.l.lang = e.target.value; savePrefs(); log("event", "Leader setting", `Language: ${P.l.lang}.`); renderL(); return; } if (e.target.id === "op") applyOp(e.target.value); });
+function restart() {
+  if (AI.tts && AI.tts.stop) AI.tts.stop();
+  offTimers.forEach(clearTimeout); clearTimeout(toastTimer);
+  S = seed(); turn = null; renderV(); renderL(); renderLog();
+}
+
+
+/* ================= pitch mode ================= */
+const clickEl = sel => { const el = document.querySelector(sel); if (el) el.click(); return !!el; };
+const until = async (fn, ms = 20000) => { const t0 = Date.now(); while (!fn() && Date.now() - t0 < ms) await wait(150); };
+const PITCH = [
+  {t:"Meet Ahmed and Abdullah", d:"Ahmed is a pilgrim from Pakistan who speaks Urdu. Abdullah leads his Umrah group. Watch both phones: they share one live system.", run:async () => { restart(); setView("both"); }},
+  {t:"Abdullah creates the group", d:"He signs in with his phone number, creates the group and gets a QR code. He chooses to approve everyone who joins.", run:async () => { clickEl("#l-next"); await wait(1300); clickEl("#l-next"); await wait(900); clickEl("#l-create"); }},
+  {t:"Ahmed joins with one scan", d:"Ahmed picks Urdu and scans the QR code. No ID form, because his visa is already checked. Abdullah accepts him from his dashboard.", run:async () => { clickEl("#v [data-go=join]"); await wait(700); clickEl("#v [data-go=scan]"); await until(() => S.scanDone); await wait(800); clickEl("#join-scan"); await wait(1400); clickEl("#l-done"); await wait(1600); clickEl("#j-accept"); }},
+  {t:"The AI compares every company for him", d:"Ahmed shares his location and his group's route, then describes his trip in Urdu. The AI checks each company's signal on his route and picks the best plan. He can switch company any time without losing his group or history.", run:async () => { await wait(300); clickEl("#use-loc"); await wait(1200); clickEl("#grp-route"); await wait(900); clickEl("#v .chip"); await until(() => S.planResult); await wait(2200); clickEl("#v .plan.best"); await until(() => S.act >= 4); await wait(900); clickEl("#v [data-go=app]"); }},
+  {t:"The AI sees trouble coming and fixes it", d:"The forecast model sees his data will run out tonight, during the trip to Madinah. The assistant tops him up from the group's data by itself, with an undo.", run:async () => { clickEl("#d-low"); await wait(3200); clickEl("#v [data-notif='0']"); await until(() => S.notif && S.notif.title.startsWith("Done")); }},
+  {t:"He goes offline. Abdullah still finds him", d:"No internet means no live GPS, so Connected uses the next best: his last known location, then the telecom network, then a nearby group member's phone.", run:async () => { S.notif = null; clickEl("#d-off"); await wait(400); clickEl("#v [data-notif='1']"); clickEl("#l [data-ltab=map]"); S.sel = "ahmed"; renderL(); }},
+  {t:"No internet? The phone's own AI still acts", d:"The offline kit has a saved map, a help card in Arabic and real emergency numbers. The on-device AI buys 5 GB by SMS and Ahmed is back online.", run:async () => { clickEl("#v [data-vtab=kit]"); await wait(1800); clickEl("#k-buy"); await until(() => !S.offline); }},
+  {t:"One case number, one owner", d:"Ahmed gets a new phone. The assistant moves his eSIM for him and logs one case, with an English summary the leader and agents can read.", run:async () => { S.notif = null; clickEl("#v [data-vtab=assistant]"); await wait(600); await sendChat("I got a new phone, move my eSIM"); await wait(600); clickEl("#l [data-ltab=cases]"); }},
+  {t:"Why telecom companies buy it", d:"They sell group packages to Umrah companies, the AI sells top-ups and cuts support calls at peak season, and we take a revenue share. Nobody in the group goes offline without someone knowing.", run:async () => { clickEl("#l [data-ltab=overview]"); }}
+];
+let pIdx = -1, pBusy = false;
+function renderPitch() {
+  const bar = $("#pbar"), on = pIdx >= 0;
+  bar.hidden = !on; document.body.classList.toggle("pitching", on);
+  if (!on) return;
+  const st0 = PITCH[pIdx];
+  $("#pstep").textContent = pIdx === 0 ? "Pitch mode" : `Step ${pIdx} of ${PITCH.length - 1}`;
+  $("#ptitle").textContent = st0.t; $("#ptext").textContent = st0.d;
+  const nx = $("#pnext"); nx.disabled = pBusy;
+  nx.textContent = pBusy ? "Running…" : pIdx === PITCH.length - 1 ? "Finish" : "Next";
+}
+async function pitchGo(i) {
+  if (pBusy) return;
+  if (i >= PITCH.length) { pIdx = -1; renderPitch(); return; }
+  pIdx = i; pBusy = true; renderPitch();
+  log("event", "Pitch mode", PITCH[i].t);
+  try { await PITCH[i].run(); } catch (e) { log("event", "Pitch step skipped", String(e && e.message || e)); }
+  pBusy = false; renderPitch();
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.id === "pitch") pitchGo(0);
+  if (t.id === "pnext") pitchGo(pIdx + 1);
+  if (t.id === "pagain") { pBusy = false; pitchGo(0); }
+  if (t.id === "pexit") { pIdx = -1; renderPitch(); }
+});
+
+applyOp("connected", true);
+$("#logspark").innerHTML = SPARK;
+try { const sv = localStorage.getItem("connected-view"); if (sv) setView(sv); } catch {}
+renderV(); renderL(); renderLog();
+}
+</script>
+</body>
+</html>
