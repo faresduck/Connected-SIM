@@ -1,6 +1,8 @@
 # Connected
 
-AI-powered, group-first SIM support for visitors to Saudi Arabia (Umrah, Hajj, tourists, Expo 2030, World Cup 2034).
+**An AI support agent for operators.** Connected runs inside each operator's own app (STC, Mobily or Zain) and solves visitors' SIM problems by itself, in any language, 24/7, with a dashboard for group leaders. Built for visitors to Saudi Arabia: Umrah, Hajj, tourists, Expo 2030, World Cup 2034.
+
+**How operators use it:** the agent ships as an SDK inside the operator's app, under the operator's brand, showing only that operator's plans. Group leaders use the Connected dashboard, sold to Umrah and Hajj companies through the operator. Cases reach the operator's support system already diagnosed, with an English summary. Revenue: a licence per active visitor SIM plus a share of group packages.
 
 Connected is a working front-end prototype: one HTML file with live Claude AI (tool calling, voice in and out) and simulated telecom systems. The AI, the visitor and leader apps, and every screen work today. STC, Mobily and Zain systems, eSIM provisioning, payments and the backend are simulated with sample data, because they need operator partnerships.
 
@@ -12,10 +14,10 @@ Connected is a working front-end prototype: one HTML file with live Claude AI (t
 
 1. **Live AI:** open the live demo link in Claude. The AI log on the right says "Live AI is on".
 2. **Offline:** open `demo/index.html` in Chrome, Edge or Safari. No install, no server, no build. AI answers are scripted; the log says "Offline demo".
-3. Choose **Both** to see the visitor and leader phones side by side.
+3. Choose **Both** to see the visitor and leader phones side by side. Use **Inside the …** at the top to switch between the STC, Mobily and Zain app versions (names only, sample plans).
 4. Press **Pitch mode** for the guided 8-step story, or click freely. **Restart demo** resets everything.
 
-Things to try: the Assistant in any language ("my internet stopped"), **Try it at 3 AM**, **Leave Makkah**, the Family tab, Settings (dark mode, colour-blind modes, simple mode), **Compare companies or switch**.
+Things to try: the Assistant in any language ("my internet stopped"), **Try it at 3 AM**, **Leave Makkah**, the Family tab, Settings (dark mode, colour-blind modes, simple mode), **Change my plan**, and the **Operator console** tab on the right (what the operator's team sees: AI-solved share, calls avoided, revenue from AI actions, case queue).
 
 ## Files
 
@@ -60,7 +62,7 @@ In the prototype the page calls Claude directly and runs the backend, database a
 | AI part | Model | Output |
 | --- | --- | --- |
 | Support assistant | Claude with 12 tools | JSON `{reply, english}` |
-| Smart plan picker | Claude (quick tier) | JSON `{plan_id, why, why_en, understood[]}` |
+| Smart plan picker (this operator's plans) | Claude (quick tier) | JSON `{plan_id, why, why_en, understood[]}` |
 | Leader daily brief | Claude (quick tier) | 3 sentences |
 | Data forecast | Rule-based (planned: time-series ML) | Hours until empty, top-up |
 | Coverage alert | Rule-based on sample coverage | Alert + advice |
@@ -76,7 +78,7 @@ Flow: the app builds a prompt from live state (visitor, group, language, last 8 
 | --- | --- |
 | Claude AI, speech to text, text to speech | Working (live mode) |
 | localStorage settings, phone dark mode / reduced motion / contrast | Working |
-| Operator plans, prices, billing, top-ups, switching | Simulated (sample data) |
+| Operator plans, prices, billing, top-ups, plan changes | Simulated (sample data) |
 | eSIM install / reinstall / transfer | Simulated (planned: SM-DP+) |
 | Identity and activation | Simulated (planned: Absher biometric, as CST allows for pilgrims) |
 | Network location, SIM status | Simulated (planned: CAMARA / Open Gateway) |
@@ -88,9 +90,11 @@ Flow: the app builds a prompt from live state (visitor, group, language, last 8 
 | Feature | Status |
 | --- | --- |
 | Onboarding, QR join, leader approval / remove | Works (QR scan simulated) |
+| Agent inside the operator app (STC / Mobily / Zain versions) | Works (operator names as text only; sample plans) |
 | Smart plan picker with location and coverage | Works (sample coverage) |
 | eSIM activation | Simulated |
-| Compare and switch company | Works (eSIM simulated) |
+| Change plan | Works (billing simulated) |
+| Operator console (KPIs + case queue) | Works (sample data) |
 | AI assistant, any language, voice, 24/7 mode | Works (account effects simulated) |
 | Forecast + automatic top-up with undo | Works (rule-based) |
 | Leader dashboard, AI brief, map with offline fallbacks, cases | Works (sample members) |
@@ -99,7 +103,6 @@ Flow: the app builds a prompt from live state (visitor, group, language, last 8 
 | Family sub-team and parental controls | Works (blocking simulated) |
 | Personal and accessibility settings | Works fully |
 | Pitch mode | Works |
-| White-label operator theme | Incomplete (code present, menu removed) |
 | Backend, accounts, database, real notifications | Not built |
 
 ## Data and security

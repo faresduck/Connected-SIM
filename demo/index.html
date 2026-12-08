@@ -361,6 +361,19 @@ textarea.input{resize:none;min-height:88px;line-height:1.45}
 .log h2{font-family:var(--display);font-size:18px;font-weight:700;display:flex;align-items:center;gap:8px}
 .mode{font-size:12.5px;color:var(--ink-2);margin-top:6px;line-height:1.45}
 .mode b{color:var(--ok)} .mode b.off{color:var(--warn)}
+.ptabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;background:var(--soft);border-radius:12px;padding:3px;margin-bottom:12px}
+.ptabs button{font-size:12.5px;font-weight:600;color:var(--ink-2);border-radius:9px;padding:7px 4px;transition:background .15s,color .15s}
+.ptabs button[aria-pressed="true"]{background:var(--paper);color:var(--blue);box-shadow:0 1px 3px rgba(11,31,58,.12)}
+.ptabs button:hover{color:var(--blue)}
+#console{overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:10px}
+#console h2{font-family:var(--display);font-size:18px;font-weight:700}
+.ck{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.ck div{background:var(--soft);border-radius:12px;padding:9px 11px;font-size:11.5px;color:var(--ink-3);line-height:1.35}
+.ck b{display:block;font-family:var(--display);font-size:22px;color:var(--ink)}
+.cq{background:var(--soft);border-radius:12px;padding:9px 11px;font-size:12.5px;line-height:1.45;color:var(--ink-2)}
+.cq .top{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:3px}
+.cq .top b{color:var(--ink);font-size:12.5px}
+.cq small{display:block;color:var(--ink-3);font-size:11.5px;margin-top:3px}
 .log ol{list-style:none;margin-top:12px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:8px}
 .log li{font-size:12.5px;line-height:1.45;padding:9px 11px;border-radius:12px;background:var(--soft);color:var(--ink-2)}
 .log li b{display:block;font-size:11.5px;color:var(--ink);margin-bottom:2px}
@@ -376,6 +389,7 @@ textarea.input{resize:none;min-height:88px;line-height:1.45}
 .pitch-btn:hover{background:var(--blue-2)}
 .pbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:min(920px,94vw);z-index:20;background:var(--ink);color:var(--paper);border-radius:22px;padding:16px 20px;display:flex;gap:18px;align-items:center;box-shadow:0 18px 40px rgba(11,31,58,.35)}
 .pbar[hidden]{display:none}
+.log [hidden]{display:none!important}
 .pbar .ps{font-family:var(--display);font-size:13px;font-weight:700;color:var(--sky);white-space:nowrap}
 .pbar .pt{flex:1;min-width:0}
 .pbar .pt b{display:block;font-family:var(--display);font-size:18px;font-weight:700}
@@ -512,7 +526,8 @@ body.pitching .stage{padding-bottom:150px}
 </head>
 <body>
 <header class="bar"><div class="bar-in">
-  <div class="brand" id="brand">Connected <small>Demo</small></div>
+  <div class="brand" id="brand">Connected <small>AI agent for operators</small></div>
+  <label class="opsel">Inside the <select id="op" aria-label="Operator app"><option value="stc">STC app</option><option value="mobily">Mobily app</option><option value="zain">Zain app</option></select></label>
   <div class="seg" role="group" aria-label="Choose view">
     <button data-view="visitor" aria-pressed="false">Visitor</button>
     <button data-view="leader" aria-pressed="false">Group leader</button>
@@ -523,12 +538,14 @@ body.pitching .stage{padding-bottom:150px}
 </div></header>
 
 <main class="stage" id="stage" data-view="both">
-  <section class="device" id="dev-visitor"><span class="device-cap">Visitor's phone</span><div class="phone"><div class="scr" id="v"></div></div></section>
-  <section class="device" id="dev-leader"><span class="device-cap">Group leader's phone</span><div class="phone"><div class="scr" id="l"></div></div></section>
+  <section class="device" id="dev-visitor"><span class="device-cap" id="vcap">Visitor's phone: STC app</span><div class="phone"><div class="scr" id="v"></div></div></section>
+  <section class="device" id="dev-leader"><span class="device-cap">Group leader: Connected dashboard</span><div class="phone"><div class="scr" id="l"></div></div></section>
   <aside class="log" aria-label="What the AI is doing">
-    <h2><span id="logspark"></span>What the AI is doing</h2>
-    <p class="mode" id="mode">Checking for live AI…</p>
+    <div class="ptabs" role="group" aria-label="Right panel"><button data-panel="ai" aria-pressed="true">AI activity</button><button data-panel="console" aria-pressed="false">Operator console</button></div>
+    <div id="pane-ai"><h2><span id="logspark"></span>What the AI is doing</h2>
+    <p class="mode" id="mode">Checking for live AI…</p></div>
     <ol id="log"></ol>
+    <div id="console" hidden></div>
     <p class="legend-t">Blue: AI model. Green: an action the AI took. Orange: forecast model. Purple: location. Plans, prices, people, places and phone numbers are sample data, except the emergency numbers, which are real.</p>
   </aside>
 </main>
@@ -549,12 +566,15 @@ const r1 = x => Math.round(x * 10) / 10;
 const initials = n => n.split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
 const first = n => n.split(" ")[0];
 let logoN = 0;
+// The visitor phone shows Connected running inside an operator's own app. Operator names are text only:
+// no logos or brand colours, and all plans, prices and coverage are sample data.
 const OPS = {
-  connected:{id:"connected", name:"Connected", app:"Connected", c1:"#1747A6", c2:"#2B63D1", sky:"#5BC0F0", tint:"#DCE8FB"},
-  falak:{id:"falak", name:"Falak Telecom", app:"Falak Connect", c1:"#0F766E", c2:"#14907F", sky:"#5EE0C8", tint:"#D5F3EE"},
-  najm:{id:"najm", name:"Najm Mobile", app:"Najm Care", c1:"#6D28D9", c2:"#7C3AED", sky:"#C4A7FF", tint:"#EDE5FF"}
+  stc:{id:"stc", name:"STC", app:"STC app", c1:"#1747A6", c2:"#2B63D1", sky:"#5BC0F0", tint:"#DCE8FB"},
+  mobily:{id:"mobily", name:"Mobily", app:"Mobily app", c1:"#1747A6", c2:"#2B63D1", sky:"#5BC0F0", tint:"#DCE8FB"},
+  zain:{id:"zain", name:"Zain", app:"Zain app", c1:"#1747A6", c2:"#2B63D1", sky:"#5BC0F0", tint:"#DCE8FB"}
 };
-let OP = OPS.connected;
+let OP = OPS.stc;
+const myPlans = () => PLANS.filter(p => p.op === OP.id);
 function logo(c1 = OP.c1, c2 = OP.sky) {
   const i = "lg" + (++logoN);
   const pin = "M50 67 C44 59 35 49 35 38 A15 15 0 1 1 65 38 C65 49 56 59 50 67 Z M50 32 A6 6 0 1 0 50 44 A6 6 0 1 0 50 32 Z";
@@ -672,7 +692,7 @@ function seed() {
       {id:"aisha", op:"mobily", name:"Aisha Bello", lang:"Hausa", left:5.5, total:10, daily:.5, sim:"on", loc:{x:14,y:42,src:"live"}}
     ],
     fam:{omar:{st:"none", limit:2, apps:{}, bed:false, req:null}, maryam:{st:"none", limit:1, apps:{}, bed:false, req:null}}, kidView:null, covCo:null, leftCity:false,
-    log:[], caseN:4821, flash:null, weekFixed:11, weekTotal:13
+    log:[], caseN:4821, flash:null, weekFixed:11, weekTotal:13, aiRev:0, panel:"ai"
   };
 }
 let S = seed();
@@ -681,8 +701,8 @@ let S = seed();
 // strength 0 none, 1 weak, 2 good, 3 strong. Sample numbers for the demo, not real coverage.
 const HERE = {name:"around Masjid al-Haram", stc:3, mobily:4, zain:3, note:"Crowds at prayer times slow every network here"};
 const ROUTE = {from:"Makkah", to:"Madinah", km:450, legs:[
-  {a:0, b:40, stc:3, mobily:3, zain:3}, {a:40, b:150, stc:3, mobily:2, zain:2}, {a:150, b:230, stc:2, mobily:1, zain:0},
-  {a:230, b:330, stc:1, mobily:0, zain:1}, {a:330, b:420, stc:3, mobily:2, zain:2}, {a:420, b:450, stc:3, mobily:3, zain:3}]};
+  {a:0, b:40, stc:3, mobily:3, zain:3}, {a:40, b:150, stc:3, mobily:2, zain:2}, {a:150, b:230, stc:2, mobily:1, zain:1},
+  {a:230, b:330, stc:1, mobily:1, zain:1}, {a:330, b:420, stc:3, mobily:2, zain:2}, {a:420, b:450, stc:3, mobily:3, zain:3}]};
 const covColor = v => v >= 2 ? "var(--ok)" : v === 1 ? "var(--warn)" : "var(--red)";
 function gapOf(op) {
   let none = 0, weak = 0, first = null;
@@ -701,38 +721,36 @@ function routeSVG(op) {
     <text x="${you}" y="10" font-size="9" text-anchor="middle" font-weight="700" style="fill:var(--blue)">You</text></svg>`;
 }
 function coveragePanel() {
-  const myOp = me().op || "stc", op = S.covCo || myOp, g = gapOf(myOp), best = bestOp(), bg = gapOf(best);
-  const hereBest = Object.keys(COS).sort((a, b) => HERE[b] - HERE[a])[0];
-  const advice = g.none + g.weak === 0 ? `${coName(myOp)} covers the whole road to Madinah.`
-    : `On tomorrow's road to Madinah, ${coName(myOp)} has ${g.none ? `no signal for about ${g.none} km` : ""}${g.none && g.weak ? " and " : ""}${g.weak ? `weak signal for about ${g.weak} km` : ""}, roughly ${g.mins} minutes on the bus.${best !== myOp ? ` ${coName(best)} is the strongest on this road${bg.none ? "" : " and never fully drops"}.` : ""}`;
-  return `<div class="panel"><div class="ph"><b>${SPARK} Coverage</b><span>Sample data</span></div>
-    <p class="cov-note" style="margin-top:4px">Right now, ${HERE.name}. ${HERE.note}. ${coName(hereBest)} is strongest here at the moment.</p>
-    <div class="cov-here">${Object.keys(COS).map(o => `<div class="${o === myOp ? "me" : ""}"><b>${coName(o)}${o === myOp ? " (yours)" : ""}</b>${sigBars(HERE[o])}</div>`).join("")}</div>
+  const op = OP.id, g = gapOf(op);
+  const advice = g.weak + g.none === 0 ? `Good ${OP.name} signal on the whole road to Madinah.`
+    : `Tomorrow's road to Madinah has weak ${OP.name} signal for about ${g.weak + g.none} km, roughly ${g.mins} minutes on the bus.`;
+  return `<div class="panel"><div class="ph"><b>${SPARK} Signal on your trip</b><span>Sample data</span></div>
+    <div class="cov-here" style="grid-template-columns:minmax(0,1fr)"><div class="me"><b>Here now: ${esc(HERE.name)}</b>${sigBars(HERE[op])}</div></div>
+    <p class="cov-note">${esc(HERE.note)}.</p>
     <div class="route">${routeSVG(op)}
-      <div class="lg"><span><i style="background:var(--ok)"></i>Good</span><span><i style="background:var(--warn)"></i>Weak</span><span><i style="background:var(--red)"></i>No signal</span></div></div>
-    <div class="filt" role="group" aria-label="Show company">${Object.keys(COS).map(o => `<button data-cov="${o}" aria-pressed="${o === op}">${coName(o)}</button>`).join("")}</div>
+      <div class="lg"><span><i style="background:var(--ok)"></i>Good</span><span><i style="background:var(--warn)"></i>Weak</span></div></div>
     <p class="cov-note"><b>${esc(advice)}</b></p>
-    ${g.none + g.weak ? `<div class="cov-acts"><button class="pill" id="cov-prep">Get ready for the gap</button>${best !== myOp ? `<button class="pill ghost" id="switch-co">Compare ${coName(best)}</button>` : ""}</div>` : ""}</div>`;
+    ${g.weak + g.none ? `<div class="cov-acts"><button class="pill" id="cov-prep">Get ready for it</button></div>` : ""}</div>`;
 }
 function covPrep(fromNotif) {
   const g = gapOf(me().op || "stc");
   addDid("Saved the offline map for the road to Madinah");
   addDid(`Messages you send in the gap will go out as soon as signal is back`);
-  addDid("Told Abdullah you'll be out of signal for about " + g.mins + " min");
+  addDid("Told Abdullah you'll have weak signal for about " + g.mins + " min");
   log("tool", "Coverage prep", `Offline map saved, message queue on, leader told. Gap: km ${g.first} onward, about ${g.mins} min.`);
-  if (!fromNotif) notify({title:"Ready for the gap", text:`Offline map saved, your messages will wait and send when signal is back, and Abdullah knows you'll be out of signal for about ${g.mins} minutes. Emergency calls still work on any network.`, actions:[{label:"OK", fn:"dismiss"}]});
+  if (!fromNotif) notify({title:"Ready for the weak stretch", text:`Offline map saved, your messages will wait and send when signal is back, and Abdullah knows you'll have weak signal for about ${g.mins} minutes. Emergency calls still work on any network.`, actions:[{label:"OK", fn:"dismiss"}]});
   renderV(); renderL();
 }
 function leaveCity() {
   const m = me(); if (S.offline || !m) return;
   S.leftCity = true;
-  const op = m.op || "stc", g = gapOf(op), best = bestOp();
-  const onOp = S.members.filter(x => x.op === op && gapOf(x.op).none).length;
-  log("ml", "Coverage model", `GPS shows ${first(m.name)} leaving Makkah on the Madinah road. ${coName(op)} has no or weak signal from km ${g.first} for about ${g.mins} min. ${coName(best)} is strongest on this road.`);
-  notify({title:"You're leaving Makkah: weak signal ahead", text:`In about ${Math.round((g.first - 60) / 90 * 60)} minutes the road has ${g.none ? "no" : "weak"} ${coName(op)} signal for about ${g.mins} minutes. I saved the offline map, will hold your messages until signal is back, and told Abdullah.${best !== op ? ` ${coName(best)} is stronger here if you want a backup.` : ""}`,
-    actions:[{label:"OK", fn:"covOk"}, ...(best !== op ? [{label:`Compare ${coName(best)}`, fn:"covSwitch"}] : [])]});
+  const op = OP.id, g = gapOf(op);
+  const onOp = g.weak + g.none ? total() : 0;
+  log("ml", "Coverage model", `GPS shows ${first(m.name)} leaving Makkah on the Madinah road. ${OP.name} signal is weak from km ${g.first} for about ${g.mins} min.`);
+  notify({title:"Leaving Makkah: weak signal ahead", text:`In about ${Math.round((g.first - 60) / 90 * 60)} minutes signal gets weak for about ${g.mins} minutes. I saved the offline map, will hold your messages until signal is back, and told Abdullah.`,
+    actions:[{label:"OK", fn:"covOk"}]});
   covPrep(true);
-  if (onOp) showToast("Bus leaving Makkah", `${onOp} member${onOp > 1 ? "s" : ""} on ${coName(op)} will lose signal for about ${g.mins} min after km ${g.first}. Their messages will queue and send later.`);
+  if (onOp) showToast("Bus leaving Makkah", `The group hits weak signal for about ${g.mins} min after km ${g.first}. Offline maps saved, messages will queue and send later.`);
 }
 
 /* ================= family sub-teams + parental controls ================= */
@@ -772,7 +790,7 @@ function vFamily() {
     <h1 class="h" style="margin-top:4px">My family</h1>
     <p class="sub">A small team inside your big group. Add your children, and they accept or decline.</p>
     ${kids.map(card).join("")}
-    <p class="never">Calls, maps, the Connected assistant and emergency numbers are never blocked. You can't read your children's messages; you only choose which apps use mobile data and how much.</p>
+    <p class="never">Calls, maps, the assistant and emergency numbers are never blocked. You can't read your children's messages; you only choose which apps use mobile data and how much.</p>
   </div>${tabsV()}`;
 }
 function vKid() {
@@ -895,7 +913,28 @@ function renderMode() {
     : `<b class="off">Offline demo.</b> Live AI isn't available here, so AI answers are scripted examples. Open this page in Claude to use live AI.`;
 }
 function log(kind, title, text) { S.log.unshift({kind, title, text, t:clock()}); renderLog(); }
+function renderConsole() {
+  const el = $("#console"); if (!el) return;
+  const ai = S.cases.filter(c => c.status === "fixed").length, agents = S.cases.filter(c => c.status === "provider").length;
+  const st = {fixed:["ok", "Solved by AI"], provider:["bad", "For your agents"], leader:["low", "Waiting for leader"]};
+  el.innerHTML = `<h2>${esc(OP.name)} operator console</h2>
+    <p class="mode" style="margin-top:0">What ${esc(OP.name)}'s team sees. Cases reach your support system already diagnosed, with an English summary.</p>
+    <div class="ck"><div><b>${Math.round(S.weekFixed / S.weekTotal * 100)}%</b>solved by AI this week</div><div><b>${S.weekFixed}</b>calls avoided this week</div>
+      <div><b>${agents}</b>open for your agents</div><div><b>SAR ${S.aiRev}</b>sold by the AI today</div></div>
+    <p class="mode" style="margin:2px 0 0;font-weight:600;color:var(--ink)">Case queue</p>
+    ${S.cases.map(c => `<div class="cq"><div class="top"><b>${esc(c.id)}: ${esc(c.title)}</b><span class="tag ${st[c.status][0]}">${st[c.status][1]}</span></div>${esc(c.summary)}<small>${esc(c.member)}, ${esc(c.time)}</small></div>`).join("")}
+    <p class="legend-t">Sample data. In production this queue lives in your CRM; agents only see what the AI could not fix.</p>`;
+}
+function setPanel(p) {
+  S.panel = p;
+  document.querySelectorAll("[data-panel]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.panel === p)));
+  const c = p === "console";
+  $("#pane-ai").hidden = c; $("#log").hidden = c; $("#console").hidden = !c; const lg = document.querySelector(".log .legend-t:not(#console *)"); if (lg) lg.hidden = c;
+  renderConsole();
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-panel]"); if (b) setPanel(b.dataset.panel); });
 function renderLog() {
+  renderConsole();
   const ol = $("#log");
   ol.innerHTML = S.log.length ? S.log.map(e => `<li class="${e.kind}"><b>${esc(e.t)} &nbsp; ${esc(e.title)}</b>${esc(e.text)}</li>`).join("")
     : `<li style="background:none;padding:0;color:var(--ink-3)">Start on either phone. Every AI step, forecast and location update shows up here.</li>`;
@@ -954,7 +993,8 @@ const offbar = () => S.offline ? `<div class="offbar"><i></i>No internet. Your o
 function vWelcome() {
   return `${status()}<div class="body">
     <div class="hero-logo">${logo()}</div>
-    <h1 class="h">Welcome to Saudi Arabia</h1>${OP.id !== "connected" ? `<p class="small" style="margin-top:4px">${esc(OP.app)}, powered by Connected</p>` : ""}
+    <span class="ai-tag" style="align-self:flex-start;margin-top:4px">${SPARK} ${esc(OP.name)} visitor assistant, powered by Connected</span>
+    <h1 class="h" style="margin-top:10px">Welcome to Saudi Arabia</h1>
     <p class="sub">Let's get you online. Pick the language you want help in.</p>
     <div class="langs">${LANGS.map(l => `<button class="lang" data-lang="${l.id}" aria-pressed="${S.lang === l.id}"><b${dirOf(l.native)}>${esc(l.native)}</b><small>${esc(l.id)}</small></button>`).join("")}</div>
     <p class="small" style="margin-top:12px">We guessed ${esc(S.lang)} from your phone settings. You can change it any time.</p>
@@ -1011,30 +1051,30 @@ function vPlan() {
   const r = S.planResult;
   const ex = [TRIP_EXAMPLES[S.lang], TRIP_EXAMPLES.English, TRIP_EXAMPLES.Malay].filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 3);
   let res = "";
-  if (S.planBusy) res = `<div class="thinking">${DOTS} The AI is comparing every company's plans…</div>`;
+  if (S.planBusy) res = `<div class="thinking">${DOTS} The AI is matching ${esc(OP.name)} plans to your trip…</div>`;
   else if (r) {
-    const best = PLANS.find(p => p.id === r.plan_id) || PLANS[1];
+    const best = myPlans().find(p => p.id === r.plan_id) || myPlans()[1];
     const tn = tripNeeds(S.trip), fit = p => p.days >= tn.d && p.gb >= tn.need ? 0 : 1;
-    const others = PLANS.filter(p => p.id !== best.id && (S.coFilter === "all" || p.op === S.coFilter)).sort((a, b) => fit(a) - fit(b) || a.price - b.price);
+    const others = myPlans().filter(p => p.id !== best.id).sort((a, b) => fit(a) - fit(b) || a.price - b.price);
     res = `<div class="understood">${(r.understood || []).map(u => `<span>${esc(u)}</span>`).join("")}</div>
       ${planCard(best, true, r)}
-      <p class="small" style="margin-top:14px">Or pick any other. You can switch later.</p>
-      <div class="filt">${[["all", "All"], ["stc", "STC"], ["mobily", "Mobily"], ["zain", "Zain"]].map(([k, l]) => `<button data-cof="${k}" aria-pressed="${S.coFilter === k}">${l}</button>`).join("")}</div>
+      <p class="small" style="margin-top:14px">Or pick another plan. You can change it any time.</p>
+      
       ${others.map(p => planCard(p, false)).join("")}
       <p class="small" style="margin-top:10px">Sample plans, prices and coverage for the demo.</p>`;
   }
   return `${status()}<div class="body">
     ${S.switching ? `<button class="link" data-back-home="1" style="align-self:flex-start;margin-top:4px">Back</button>` : ""}
     <span class="ai-tag" style="align-self:flex-start;margin-top:${S.switching ? 10 : 4}px">${SPARK} Smart plan picker</span>
-    <h1 class="h" style="margin-top:10px">${S.switching ? "Switch to any company" : "Find your best plan"}</h1>
-    <p class="sub">${S.switching ? `Now on ${esc(planLabel(S.plan))}. Nothing else changes.` : "STC, Mobily and Zain, compared for you."}</p>
+    <h1 class="h" style="margin-top:10px">${S.switching ? "Change your plan" : "Find your best plan"}</h1>
+    <p class="sub">${S.switching ? `Now on ${esc(planLabel(S.plan))}. Your group and history stay the same.` : `${esc(OP.name)} plans, matched to your trip.`}</p>
     <div class="step-h"><i>1</i>Where are you going?</div>
     <button class="locbtn ${S.locCity ? "done" : ""}" id="use-loc" ${S.locBusy ? "disabled" : ""}>${ICON.pin}${S.locBusy ? "Finding you…" : S.locCity ? `You're in ${esc(place(S.locCity).name)}` : "Use my location"}</button>
     <div class="cities" role="group" aria-label="Places">
       ${GROUP_ROUTE.every(id => S.cities.includes(id)) ? "" : `<button class="grp" id="grp-route">+ My group's route</button>`}
       ${PLACES.map(c => `<button data-city="${c.id}" aria-pressed="${S.cities.includes(c.id)}">${esc(pShort(c))}</button>`).join("")}</div>
-    ${S.cities.length ? `<div class="cmx"><table><thead><tr><th>Signal</th>${Object.keys(COS).map(o => `<th>${coName(o)}</th>`).join("")}</tr></thead><tbody>
-      ${S.cities.map(id => { const c = place(id); return `<tr><td>${esc(pShort(c))}</td>${Object.keys(COS).map(o => `<td>${sig4(c[o])}</td>`).join("")}</tr>`; }).join("")}</tbody></table></div>` : ""}
+    ${S.cities.length ? `<div class="cmx"><table><thead><tr><th>${esc(OP.name)} signal</th><th></th></tr></thead><tbody>
+      ${S.cities.map(id => { const c = place(id); return `<tr><td>${esc(pShort(c))}</td><td style="text-align:end">${sig4(c[OP.id])}</td></tr>`; }).join("")}</tbody></table></div>` : ""}
     <div class="step-h"><i>2</i>Your trip</div>
     <div class="row" style="align-items:flex-end;margin-top:10px"><textarea class="input" id="trip" placeholder="How many days, and what you use your phone for">${esc(S.trip)}</textarea>${micBtn("trip")}</div>
     ${!r && !S.planBusy ? `<div class="chips">${ex.map(t => `<button class="chip" data-trip="${esc(t)}"><span${dirOf(t)}>${esc(t)}</span></button>`).join("")}</div>` : ""}
@@ -1043,10 +1083,10 @@ function vPlan() {
   </div>`;
 }
 function vActivate() {
-  const steps = S.switching ? [`New ${coName(S.plan.op)} eSIM installed`, "Old eSIM switched off", "Group, assistant and case history kept", "Offline kit updated"] : ["Visa checked", `${coName(S.plan.op)} eSIM installed on your phone`, "Connected to the network", "Offline kit saved: map, numbers, help card"];
+  const steps = S.switching ? ["New plan active on your line", "Remaining data carried over", "Group, assistant and case history kept", "Offline kit updated"] : ["Visa checked", `${coName(S.plan.op)} eSIM installed on your phone`, "Connected to the network", "Offline kit saved: map, numbers, help card"];
   if (S.act >= steps.length) return `${status()}<div class="body" style="text-align:center">
       <div class="big-ok" role="img" aria-label="Done"></div><h1 class="h">You're connected</h1>
-      <p class="sub">${esc(planLabel(S.plan))} is active: ${S.plan.gb} GB for ${S.plan.days} days. ${S.switching ? "Your group, assistant and history are exactly as before." : "Your group leader can see you're online."}</p>
+      <p class="sub">${esc(planLabel(S.plan))} is active: ${S.plan.gb} GB for ${S.plan.days} days. ${S.switching ? "Same number, same group, same history." : "Your group leader can see you're online."}</p>
     </div><div class="foot"><button class="btn" data-go="app">Go to my home</button></div>`;
   return `${status()}<div class="body">
     <h1 class="h" style="margin-top:20px">Setting up your SIM</h1>
@@ -1093,7 +1133,7 @@ function vHome() {
       <div class="meter"><i style="transform:scaleX(${Math.min(1, m.left / (m.total || 1))})"></i></div>
       <div class="foot2"><span>Balance SAR ${S.balance}</span><span>Leader: Abdullah</span></div>
     </div>
-    <button class="btn ghost" id="switch-co" style="margin-top:10px">Compare companies or switch</button>
+    <button class="btn ghost" id="switch-co" style="margin-top:10px">Change my plan</button>
     <div class="panel"><div class="ph"><b>${SPARK} Data forecast</b><span>AI, from your usage</span></div>
       <p>Runs out: <b>${esc(runsOut)}</b>. You use about ${gb(m.daily)} a day, most of it on video calls at night.${S.autoRule.on ? ` If you drop below ${S.autoRule.below} GB, I'll add ${S.autoRule.add} GB from your group automatically.` : ""}</p>
       <div class="bars">${proj.map((v, i) => `<div class="col"><em>${r1(v)}</em><i class="${v <= .05 ? "bad" : v < m.daily ? "warn" : "hi"}" style="height:${Math.max(4, v / pmax * 62)}px"></i><small>${i === 0 ? "Today" : "+" + i + "d"}</small></div>`).join("")}</div></div>
@@ -1124,9 +1164,9 @@ function vAssistant() {
     return `<div class="b ai"><span${dirOf(m.text)}>${esc(m.text)}</span>${m.en && m.en !== m.text ? `<span class="en">${esc(m.en)}</span>` : ""}<div class="meta">${AI.tts && !S.offline ? `<button class="listen" data-say="${esc(m.text)}">${SPEAK} Listen</button>` : ""}${esc(m.t)}</div></div>`;
   }).join("");
   const chips = S.offline ? HELP_OFFLINE : HELP_ONLINE;
-  return `${status()}${offbar()}<div class="as-head"><div class="c-av">${logo()}</div><div><b>${esc(OP.app)} assistant</b>${S.offline ? "" : `<span class="badge247">24/7</span>`}
+  return `${status()}${offbar()}<div class="as-head"><div class="c-av">${logo()}</div><div><b>${esc(OP.name)} assistant</b>${S.offline ? "" : `<span class="badge247">24/7</span>`}
       <small><i class="${S.offline ? "off" : ""}"></i>${S.offline ? "Offline mode: AI running on your phone" : (S.night ? "Online at 3 AM: no working hours, acts on your SIM and plan" : "Online 24/7, no working hours: acts on your SIM and plan")}</small></div></div>
-    <div class="msgs"><div class="b ai"><span>${S.night ? `It's 3 AM. The telecom company's support desk opens at 8 AM, but I'm here 24/7, ${esc(first(me().name))}. Tell me what's wrong and I'll fix it now.` : `Hi ${esc(first(me().name))}. Tell me what you need, in any language. I don't just explain: I fix it, buy it or set it up for you.`}</span><div class="meta">${esc(S.introT || clock())}</div></div>${msgs}${S.chatBusy ? `<div class="typing">${DOTS}</div>` : ""}</div>
+    <div class="msgs"><div class="b ai"><span>${S.night ? `It's 3 AM. The ${esc(OP.name)} support desk opens at 8 AM, but I'm here 24/7, ${esc(first(me().name))}. Tell me what's wrong and I'll fix it now.` : `Hi ${esc(first(me().name))}. Tell me what you need, in any language. I don't just explain: I fix it, buy it or set it up for you.`}</span><div class="meta">${esc(S.introT || clock())}</div></div>${msgs}${S.chatBusy ? `<div class="typing">${DOTS}</div>` : ""}</div>
     <div class="compose"><div class="chips">${chips.map(t => `<button class="chip" data-ask="${esc(t)}"><span${dirOf(t)}>${esc(t)}</span></button>`).join("")}</div>
       <form id="chat-form"><input class="input" id="draft" placeholder="${S.offline ? "Type a request (works offline)" : "Message"}" value="${esc(S.draft)}" autocomplete="off">${micBtn("chat")}
       <button class="send" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7z"/></svg></button></form></div>${tabsV()}`;
@@ -1167,7 +1207,7 @@ function vKit() {
 }
 function vNotif() {
   const n = S.notif;
-  return `<div class="notif" role="status"><div class="nh">${logo()}<span>Connected assistant, now</span></div><b>${esc(n.title)}</b><p>${esc(n.text)}</p>
+  return `<div class="notif" role="status"><div class="nh">${logo()}<span>${esc(OP.name)} assistant, now</span></div><b>${esc(n.title)}</b><p>${esc(n.text)}</p>
     <div class="na">${n.actions.map((a, i) => `<button data-notif="${i}">${esc(a.label)}</button>`).join("")}</div></div>`;
 }
 
@@ -1215,11 +1255,11 @@ function fallbackPlan(text) {
   const video = /video|ویڈیو|görüntülü/.test(t);
   const d = days || 7, need = d * (video ? 2 : 0.8);
   const score = p => { const c = covFor(p.op, S.cities); return (c ? c.avg * 30 + c.min * 20 : 0) - p.price * .4; };
-  const fits = PLANS.filter(p => p.days >= d && p.gb >= need).sort((a, b) => score(b) - score(a));
-  const p = fits[0] || [...PLANS].sort((a, b) => b.gb - a.gb)[0];
+  const fits = myPlans().filter(p => p.days >= d && p.gb >= need).sort((a, b) => score(b) - score(a));
+  const p = fits[0] || [...myPlans()].sort((a, b) => b.gb - a.gb)[0];
   const c = covFor(p.op, S.cities), where = S.cities.map(id => pShort(place(id))).join(", ");
-  const en = c ? `Best signal on your route${c.weak.length ? "" : ", no weak spots"}, and enough for ${d} days.` : `Enough data for ${d} days${video ? " of video calls" : ""} at the lowest price.`;
-  const ur = c ? `جہاں آپ جا رہے ہیں وہاں سب سے اچھا سگنل، اور ${d} دن کے لیے کافی ڈیٹا، اچھی قیمت پر۔` : `${d} دن کے لیے کافی ڈیٹا، سب سے کم قیمت پر۔`;
+  const en = `Enough data for ${d} days${video ? " of video calls" : ""} at the lowest price.${c && c.weak.length ? ` Signal is weak on the ${c.weak.join(", ")}, so I'll save your offline map before you go.` : ""}`;
+  const ur = `${d} دن کے لیے کافی ڈیٹا، سب سے کم قیمت پر۔${c && c.weak.length ? " راستے میں سگنل کمزور ہے، اس لیے میں آپ کا آف لائن نقشہ پہلے سے محفوظ کر دوں گا۔" : ""}`;
   return {plan_id:p.id, why:S.lang === "Urdu" ? ur : en, why_en:en, understood:[days ? days + " days" : "Short stay", video ? "Video calls" : "WhatsApp and maps", ...(S.cities.length ? [`${S.cities.length} place${S.cities.length > 1 ? "s" : ""}`] : [])]};
 }
 async function findPlan() {
@@ -1230,14 +1270,14 @@ async function findPlan() {
   let r;
   if (AI.sample) {
     try {
-      r = await AI.sample.json(`You help a visitor to Saudi Arabia choose a SIM plan. The plans come from three telecom companies (op: stc, mobily, zain); compare all of them.
-Plans (JSON): ${JSON.stringify(PLANS)}
+      r = await AI.sample.json(`You are the ${OP.name} assistant (powered by Connected) helping a visitor to Saudi Arabia choose one of ${OP.name}'s SIM plans.
+Plans (JSON): ${JSON.stringify(myPlans())}
 The visitor's chosen language: ${S.lang}.
 The visitor wrote (any language): """${S.trip}"""
-${S.cities.length ? `Places they will be (signal bars 0-4 per company, sample data): ${JSON.stringify(S.cities.map(place))}. Weigh signal where they go heavily: avoid companies with 0-1 bars in any of these places unless much cheaper.
-` : ""}Pick the single best plan across all companies: good signal where they go, enough data and days for their stay and use, then the lowest price. Keep "why" to one short sentence.
-Return only JSON: {"plan_id": one of ${JSON.stringify(PLANS.map(p => p.id))}, "why": "one or two short simple sentences in ${S.lang}", "why_en": "the same in English", "understood": ["2 to 4 very short English labels, e.g. '12 days', 'Video calls every night'"]}`, {modelTier:"quick"});
-      if (!r || !PLANS.some(p => p.id === r.plan_id)) throw {message:"Unexpected answer"};
+${S.cities.length ? `Places they will be, with ${OP.name} signal bars 0-4 (sample data): ${JSON.stringify(S.cities.map(id => ({place:pShort(place(id)), bars:place(id)[OP.id]})))}.
+` : ""}Pick the single best plan: enough data and days for their stay and use, then the lowest price. If signal is weak somewhere they go, mention the offline kit in "why". Keep "why" to one short sentence.
+Return only JSON: {"plan_id": one of ${JSON.stringify(myPlans().map(p => p.id))}, "why": "one or two short simple sentences in ${S.lang}", "why_en": "the same in English", "understood": ["2 to 4 very short English labels, e.g. '12 days', 'Video calls every night'"]}`, {modelTier:"quick"});
+      if (!r || !myPlans().some(p => p.id === r.plan_id)) throw {message:"Unexpected answer"};
       log("ai", "Claude picked a plan", `${planLabel(PLANS.find(p => p.id === r.plan_id))}. Understood: ${(r.understood || []).join(", ")}.`);
     } catch (e) { r = await aiErr(e, () => fallbackPlan(S.trip)); }
   } else { await wait(1100); r = fallbackPlan(S.trip); log("ai", "Plan picked (scripted)", `${planLabel(PLANS.find(p => p.id === r.plan_id))}. Understood: ${r.understood.join(", ")}.`); }
@@ -1249,10 +1289,10 @@ async function choosePlan(id) {
   S.plan = PLANS.find(p => p.id === id);
   const switching = S.switching && prev;
   S.v = "activate"; S.act = 0; renderV();
-  log("event", switching ? "Switching company" : "Plan chosen", switching ? `From ${planLabel(prev)} to ${planLabel(S.plan)}. New eSIM, same group, same assistant, same case history.` : `${planLabel(S.plan)}. Activating the eSIM and saving the offline kit.`);
+  log("event", switching ? "Plan changed" : "Plan chosen", switching ? `From ${planLabel(prev)} to ${planLabel(S.plan)}. Same line, same group, same case history.` : `${planLabel(S.plan)}. Activating the eSIM and saving the offline kit.`);
   for (let i = 1; i <= 4; i++) { await wait(700); S.act = i; renderV(); }
   const m = me(); m.sim = "on"; m.op = S.plan.op; m.total = S.plan.gb; m.left = switching ? S.plan.gb : S.plan.gb - 2.4; S.flash = "ahmed";
-  if (switching) { addDid(`Switched you from ${coName(prev.op)} to ${coName(S.plan.op)}: new eSIM, nothing else changed`); showToast(`${first(m.name)} switched to ${coName(S.plan.op)}`, "Still in your group, with the same history."); }
+  if (switching) { addDid(`Changed your plan to ${planLabel(S.plan)}`); showToast(`${first(m.name)} changed plan`, `Now on ${planLabel(S.plan)}.`); }
   else showToast(`${m.name} is connected`, `Picked ${planLabel(S.plan)} with AI help.`);
   renderL();
 }
@@ -1271,7 +1311,7 @@ function demoLow() {
 function demoSpike() {
   const m = me(); if (S.offline) return;
   log("ml", "Usage spike detected", `${m.name} used 1.6 GB in the last hour, about 5x normal. Pattern matches HD video calls. At this rate the plan runs out in 2 days, before the trip ends.`);
-  notify({title:"Your data use jumped", text:"You used 1.6 GB in the last hour, about 5 times your normal, likely HD video calls. At this rate your plan runs out before your trip ends. I can move you to the biggest plan, from any company, right now.",
+  notify({title:"Your data use jumped", text:"You used 1.6 GB in the last hour, about 5 times your normal, likely HD video calls. At this rate your plan runs out before your trip ends. I can move you to the biggest plan right now.",
     actions:[{label:"Switch for me", fn:"switchFamily"}, {label:"Keep my plan", fn:"dismiss"}]});
 }
 const NOTIF_FN = {
@@ -1290,10 +1330,10 @@ const NOTIF_FN = {
   undoTopup() { const m = me(); m.left = Math.max(0, m.left - 3); S.pool += 3; S.did.shift(); log("event", "Undone", "The 3 GB top-up was reversed at the visitor's request."); S.notif = null; renderV(); renderL(); },
   buy5() { S.notif = null; buyPack(5, "Bought before data ran out"); notify({title:"Done: bought 5 GB", text:`5 GB pack (SAR 15) bought from your balance. You now have ${gb(me().left)}.`, actions:[{label:"OK", fn:"dismiss"}]}); },
   switchFamily() {
-    S.notif = null; const m = me(); const fam = [...PLANS].sort((a, b) => b.gb - a.gb)[0]; const extra = Math.max(0, fam.price - S.plan.price);
-    S.balance -= extra; const add = Math.max(0, fam.gb - m.total); m.left += add; m.total = fam.gb; m.op = fam.op; S.plan = fam;
+    S.notif = null; const m = me(); const fam = [...myPlans()].sort((a, b) => b.gb - a.gb)[0]; const extra = Math.max(0, fam.price - S.plan.price);
+    S.balance -= extra; S.aiRev += extra; const add = Math.max(0, fam.gb - m.total); m.left += add; m.total = fam.gb; m.op = fam.op; S.plan = fam;
     addDid(`Moved you to ${planLabel(fam)} (${fam.gb} GB) for SAR ${extra} more`);
-    log("tool", `Tool call: change_plan(${fam.id})`, `Compared all companies; ${planLabel(fam)} has the most data. ${add} GB added.`);
+    log("tool", `Tool call: change_plan(${fam.id})`, `${planLabel(fam)} has the most data of ${OP.name}'s plans. ${add} GB added.`);
     notify({title:`Done: you're on ${planLabel(fam)}`, text:`${add} GB added, SAR ${extra} from your balance. Same group, same assistant. You now have ${gb(m.left)}.`, actions:[{label:"OK", fn:"dismiss"}]});
     renderL();
   },
@@ -1314,7 +1354,7 @@ function topupFromGroup(g, why) {
 }
 function buyPack(g, why) {
   const m = me(); const price = PACKS[g] || g * 3;
-  S.balance -= price; m.left += g; m.total = Math.max(m.total, m.left); S.flash = m.id;
+  S.balance -= price; S.aiRev += price; m.left += g; m.total = Math.max(m.total, m.left); S.flash = m.id;
   addDid(`${why}: ${g} GB pack, SAR ${price}`);
   log("tool", `Tool call: buy_data(${g} GB)`, `Bought on the account for SAR ${price}. Balance SAR ${S.balance}.`);
   renderV(); renderL(); return {ok:true, price_sar:price, new_balance_gb:r1(m.left), credit_left_sar:S.balance};
@@ -1348,7 +1388,7 @@ async function buyBySms(fromChat) {
   log("ai", "On-device AI (offline)", "Understood: buy data. No internet needed for this.");
   log("tool", "SMS to operator", "Sent 'BUY 5GB' to the operator's free SMS number.");
   await wait(1200);
-  const m = me(); S.balance -= 15; m.left = 5; m.total = Math.max(m.total, 5);
+  const m = me(); S.balance -= 15; S.aiRev += 15; m.left = 5; m.total = Math.max(m.total, 5);
   addDid("Bought 5 GB by SMS while you were offline (SAR 15)");
   log("tool", "Operator confirmed by SMS", "5 GB added, SAR 15 from balance.");
   backOnline("Bought 5 GB by SMS.");
@@ -1380,8 +1420,8 @@ const TOOL = {
   add_data_from_group({gb:g}) { const n = Math.max(1, Math.min(5, +g || 3)); const r = topupFromGroup(n, "Asked in the assistant"); row(r.ok ? "do" : "bad", r.ok ? `Added ${n} GB from your group's data` : `Asked Abdullah to approve ${n} GB`); return r; },
   buy_data({gb:g}) { const n = [3, 5, 10, 20].includes(+g) ? +g : 5; const r = buyPack(n, "Bought in the assistant"); row("do", `Bought ${n} GB for SAR ${r.price_sar}`); return r; },
   change_plan({plan_id}) {
-    const p = PLANS.find(x => x.id === plan_id); if (!p) return {ok:false, error:"unknown plan"};
-    const m = me(); const prev = S.plan; const extra = Math.max(0, p.price - prev.price); S.balance -= extra; m.left += Math.max(0, p.gb - m.total); m.total = p.gb; m.op = p.op; S.plan = p;
+    const p = myPlans().find(x => x.id === plan_id); if (!p) return {ok:false, error:"unknown plan"};
+    const m = me(); const prev = S.plan; const extra = Math.max(0, p.price - prev.price); S.balance -= extra; S.aiRev += extra; m.left += Math.max(0, p.gb - m.total); m.total = p.gb; m.op = p.op; S.plan = p;
     const moved = prev.op !== p.op;
     addDid(moved ? `Switched you from ${coName(prev.op)} to ${planLabel(p)}: new eSIM, nothing else changed` : `Switched you to ${planLabel(p)} (SAR ${extra} more)`); row("do", moved ? `Moved you to ${planLabel(p)}: new eSIM installed, group and history kept` : `Switched to ${planLabel(p)} (${p.gb} GB) for SAR ${extra} more`);
     log("tool", `Tool call: change_plan(${p.id})`, "Plan changed on the account."); renderV(); renderL(); return {ok:true};
@@ -1448,7 +1488,7 @@ const TOOL_DEFS = [
   ["check_line", "Check SIM status, whether the phone is locked, data left, average daily use, plan, credit and the group pool. Call first for any SIM, data or eSIM problem.", {}],
   ["add_data_from_group", "Add up to 5 GB from the group's shared pool. Use when data is out or almost out.", {gb:{type:"number"}}],
   ["buy_data", "Buy a data pack with the visitor's credit. Sizes: 3 (SAR 9), 5 (SAR 15), 10 (SAR 25), 20 (SAR 45) GB. Use when they ask to buy.", {gb:{type:"number"}}],
-  ["change_plan", `Change plan, including moving to another telecom company (STC, Mobily or Zain). The group, history and cases stay the same. Plans: ${JSON.stringify(PLANS)}`, {plan_id:{type:"string"}}],
+  ["change_plan", `Change to another ${OP.name} plan. Same number, group, history and cases. Plans: ${JSON.stringify(myPlans())}`, {plan_id:{type:"string"}}],
   ["reinstall_esim", "Push a fresh eSIM profile to the phone and install it. For failed installs or reused QR codes.", {}],
   ["transfer_esim", "Move the eSIM to the visitor's new phone.", {}],
   ["order_physical_sim", "Order a physical SIM with the same number to the hotel reception. For locked phones or phones without eSIM.", {}],
@@ -1528,7 +1568,7 @@ async function onDevice(text) {
 }
 async function liveAssistant(text) {
   const history = S.chat.filter(m => m.type !== "act").slice(-8, -1).map(m => `${m.from === "me" ? "Visitor" : "Assistant"}: ${m.text}`).join("\n");
-  const prompt = `You are the Connected assistant inside a SIM app for visitors to Saudi Arabia (tourists, Umrah and Hajj pilgrims).
+  const prompt = `You are the ${OP.name} visitor assistant, powered by Connected, inside the ${OP.app} for visitors to Saudi Arabia (tourists, Umrah and Hajj pilgrims). You only offer ${OP.name} plans and services.
 Visitor: ${me().name}, in the Al-Noor Umrah group led by Abdullah, staying at ${HOTEL.name}. Chosen language: ${S.lang}.
 ${S.night ? 'It is 3 AM: human support agents are offline until 8 AM. Never tell the visitor to wait for an agent; solve it now, and if the provider must act, say the case is already queued with a full summary for 8 AM.\n' : ''}Your job is to DO the work with your tools, not to give instructions. Never tell the visitor to go to settings or a store if a tool can do it.
 - Reply in the language of the visitor's latest message. Max 2 short, warm sentences that say what you DID.
@@ -1753,7 +1793,7 @@ function lMembers() {
     const acts = !open ? "" : S.confirmRemove === m.id
       ? `<div class="mem-acts"><p>Remove ${esc(first(m.name))} from the group? Their SIM keeps working, but you won't see them anymore.</p><button class="pill red" data-remove="${m.id}">Remove</button><button class="pill ghost" data-cancel="1">Cancel</button></div>`
       : `<div class="mem-acts"><button class="pill" data-top="${m.id}">Add 5 GB</button><button class="pill ghost" data-locate="${m.id}">Show on map</button><button class="pill red" data-askremove="${m.id}">Remove</button></div>`;
-    return `<div class="mem ${S.flash === m.id ? "new" : ""}"><button class="mem-row" data-open="${m.id}" aria-expanded="${open}"><div class="av">${esc(initials(m.name))}</div><div class="n"><b>${esc(m.name)}${m.you ? " (new)" : ""}</b><small>${esc(m.lang)}${m.op ? ", " + esc(coName(m.op)) : ""}${m.kid ? (S.fam[m.id] && S.fam[m.id].st === "accepted" ? ", in Ahmed's family" : `, age ${m.age}`) : ""}</small>
+    return `<div class="mem ${S.flash === m.id ? "new" : ""}"><button class="mem-row" data-open="${m.id}" aria-expanded="${open}"><div class="av">${esc(initials(m.name))}</div><div class="n"><b>${esc(m.name)}${m.you ? " (new)" : ""}</b><small>${esc(m.lang)}${m.kid ? (S.fam[m.id] && S.fam[m.id].st === "accepted" ? ", in Ahmed's family" : `, age ${m.age}`) : ""}</small>
       <div class="bar2 ${s === "low" ? "low" : ""}"><i style="transform:scaleX(${m.total ? Math.min(1, m.left / m.total) : 0})"></i></div></div>${tag}</button>${acts}</div>`;
   }).join("");
   return `${statusL()}<div class="body">
@@ -1899,12 +1939,16 @@ function setView(v) {
   try { localStorage.setItem("connected-view", v); } catch {}
 }
 function applyOp(id, quiet) {
-  OP = OPS[id] || OPS.connected;
+  const prev = OP;
+  OP = OPS[id] || OPS.stc;
+  S.members.forEach(m => { m.op = OP.id; });
+  if (S.plan && S.plan.op !== OP.id) { const i = PLANS.filter(p => p.op === prev.id).indexOf(S.plan); S.plan = myPlans()[Math.max(0, i)] || myPlans()[0]; }
+  S.planResult = null;
+  const cap = $("#vcap"); if (cap) cap.textContent = `Visitor's phone: ${OP.app}`;
   const r = document.documentElement.style;
   r.setProperty("--blue", OP.c1); r.setProperty("--blue-2", OP.c2); r.setProperty("--sky", OP.sky); r.setProperty("--tint", OP.tint);
   const sel = $("#op"); if (sel) sel.value = OP.id;
-  const br = $("#brand"); if (br) br.innerHTML = logo() + esc(OP.app) + " <small>Demo</small>";
-  if (!quiet) log("event", "Operator switched", OP.id === "connected" ? "Back to the Connected brand." : `Same platform, now running as ${OP.app} for ${OP.name}: its name, colors, plans and APIs. Nothing else changes.`);
+  if (!quiet) log("event", "Operator changed", `The same Connected agent now runs inside the ${OP.app}: ${OP.name}'s plans, network data and APIs. Nothing else changes.`);
   renderV(); renderL();
 }
 document.addEventListener("change", e => {
@@ -1914,7 +1958,8 @@ document.addEventListener("change", e => {
 function restart() {
   if (AI.tts && AI.tts.stop) AI.tts.stop();
   offTimers.forEach(clearTimeout); clearTimeout(toastTimer);
-  S = seed(); turn = null; renderV(); renderL(); renderLog();
+  S = seed(); S.members.forEach(m => { m.op = OP.id; }); turn = null; renderV(); renderL(); renderLog();
+  if (typeof setPanel === "function") setPanel("ai");
 }
 
 
@@ -1922,15 +1967,15 @@ function restart() {
 const clickEl = sel => { const el = document.querySelector(sel); if (el) el.click(); return !!el; };
 const until = async (fn, ms = 20000) => { const t0 = Date.now(); while (!fn() && Date.now() - t0 < ms) await wait(150); };
 const PITCH = [
-  {t:"Meet Ahmed and Abdullah", d:"Ahmed is a pilgrim from Pakistan who speaks Urdu. Abdullah leads his Umrah group. Watch both phones: they share one live system.", run:async () => { restart(); setView("both"); }},
+  {t:"An AI agent inside the operator's own app", d:"Ahmed, a pilgrim from Pakistan who speaks Urdu, opens his operator's app; Connected runs inside it under the operator's brand. Abdullah, his group leader, uses the Connected dashboard.", run:async () => { restart(); setView("both"); }},
   {t:"Abdullah creates the group", d:"He signs in with his phone number, creates the group and gets a QR code. He chooses to approve everyone who joins.", run:async () => { clickEl("#l-next"); await wait(1300); clickEl("#l-next"); await wait(900); clickEl("#l-create"); }},
   {t:"Ahmed joins with one scan", d:"Ahmed picks Urdu and scans the QR code. No ID form, because his visa is already checked. Abdullah accepts him from his dashboard.", run:async () => { clickEl("#v [data-go=join]"); await wait(700); clickEl("#v [data-go=scan]"); await until(() => S.scanDone); await wait(800); clickEl("#join-scan"); await wait(1400); clickEl("#l-done"); await wait(1600); clickEl("#j-accept"); }},
-  {t:"The AI compares every company for him", d:"Ahmed shares his location and his group's route, then describes his trip in Urdu. The AI checks each company's signal on his route and picks the best plan. He can switch company any time without losing his group or history.", run:async () => { await wait(300); clickEl("#use-loc"); await wait(1200); clickEl("#grp-route"); await wait(900); clickEl("#v .chip"); await until(() => S.planResult); await wait(2200); clickEl("#v .plan.best"); await until(() => S.act >= 4); await wait(900); clickEl("#v [data-go=app]"); }},
+  {t:"The AI picks his plan", d:"Ahmed shares his location and his group's route, then describes his trip in Urdu. The AI matches the operator's plans to his trip and checks signal on his route.", run:async () => { await wait(300); clickEl("#use-loc"); await wait(1200); clickEl("#grp-route"); await wait(900); clickEl("#v .chip"); await until(() => S.planResult); await wait(2200); clickEl("#v .plan.best"); await until(() => S.act >= 4); await wait(900); clickEl("#v [data-go=app]"); }},
   {t:"The AI sees trouble coming and fixes it", d:"The forecast model sees his data will run out tonight, during the trip to Madinah. The assistant tops him up from the group's data by itself, with an undo.", run:async () => { clickEl("#d-low"); await wait(3200); clickEl("#v [data-notif='0']"); await until(() => S.notif && S.notif.title.startsWith("Done")); }},
   {t:"He goes offline. Abdullah still finds him", d:"No internet means no live GPS, so Connected uses the next best: his last known location, then the telecom network, then a nearby group member's phone.", run:async () => { S.notif = null; clickEl("#d-off"); await wait(400); clickEl("#v [data-notif='1']"); clickEl("#l [data-ltab=map]"); S.sel = "ahmed"; renderL(); }},
   {t:"No internet? The phone's own AI still acts", d:"The offline kit has a saved map, a help card in Arabic and real emergency numbers. The on-device AI buys 5 GB by SMS and Ahmed is back online.", run:async () => { clickEl("#v [data-vtab=kit]"); await wait(1800); clickEl("#k-buy"); await until(() => !S.offline); }},
-  {t:"One case number, one owner", d:"Ahmed gets a new phone. The assistant moves his eSIM for him and logs one case, with an English summary the leader and agents can read.", run:async () => { S.notif = null; clickEl("#v [data-vtab=assistant]"); await wait(600); await sendChat("I got a new phone, move my eSIM"); await wait(600); clickEl("#l [data-ltab=cases]"); }},
-  {t:"Why telecom companies buy it", d:"They sell group packages to Umrah companies, the AI sells top-ups and cuts support calls at peak season, and we take a revenue share. Nobody in the group goes offline without someone knowing.", run:async () => { clickEl("#l [data-ltab=overview]"); }}
+  {t:"One case number, and the operator sees it", d:"Ahmed gets a new phone. The assistant moves his eSIM and logs one case. The operator console shows what the AI solved, what it sold, and the few cases left for agents.", run:async () => { S.notif = null; clickEl("#v [data-vtab=assistant]"); await wait(600); await sendChat("I got a new phone, move my eSIM"); await wait(600); clickEl("#l [data-ltab=cases]"); setPanel("console"); }},
+  {t:"Why operators buy it", d:"Each operator runs Connected in its own app: fewer support calls at peak season, 24/7 help in any language, more top-ups, and group packages sold to Umrah companies. Licence per active visitor SIM.", run:async () => { clickEl("#l [data-ltab=overview]"); }}
 ];
 let pIdx = -1, pBusy = false;
 function renderPitch() {
@@ -1959,7 +2004,7 @@ document.addEventListener("click", e => {
   if (t.id === "pexit") { pIdx = -1; renderPitch(); }
 });
 
-applyOp("connected", true);
+applyOp("stc", true);
 $("#logspark").innerHTML = SPARK;
 try { const sv = localStorage.getItem("connected-view"); if (sv) setView(sv); } catch {}
 renderV(); renderL(); renderLog();
