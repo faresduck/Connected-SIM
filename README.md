@@ -89,6 +89,7 @@ Flow: the app builds a prompt from live state (visitor, group, language, last 8 
 
 | Feature | Status |
 | --- | --- |
+| Start screen: choose visitor or group leader | Works |
 | Onboarding, QR join, leader approval / remove | Works (QR scan simulated) |
 | Agent inside the operator app (STC / Mobily / Zain versions) | Works (operator names as text only; sample plans) |
 | Smart plan picker with location and coverage | Works (sample coverage) |
@@ -100,7 +101,7 @@ Flow: the app builds a prompt from live state (visitor, group, language, last 8 
 | Leader dashboard, AI brief, map with offline fallbacks, cases | Works (sample members) |
 | Offline kit (map, help card, real emergency numbers 911 / 997 / 998 / 999 / 1966) | Works (SMS purchase simulated) |
 | Coverage panel + leaving-city alert | Works (sample data) |
-| Family sub-team and parental controls | Works (blocking simulated) |
+| Family sub-team: find child by phone number, child accepts or declines, parental controls | Works (blocking simulated) |
 | Personal and accessibility settings | Works fully |
 | Pitch mode | Works |
 | Backend, accounts, database, real notifications | Not built |

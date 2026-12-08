@@ -521,6 +521,26 @@ body.pitching .stage{padding-bottom:150px}
 .scores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
 .scores div{background:var(--soft);border-radius:10px;padding:7px 8px;font-size:11px;color:var(--ink-3)}
 .scores b{display:block;font-size:14px;color:var(--ink)}
+/* ---------- role picker + family search ---------- */
+.roles{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.roles button{display:flex;align-items:center;gap:14px;text-align:start;background:var(--paper);border:1.5px solid var(--line);border-radius:18px;padding:16px;transition:border-color .15s}
+.roles button:hover{border-color:var(--blue)}
+.roles .ri{width:46px;height:46px;border-radius:14px;background:var(--tint);color:var(--blue);display:grid;place-items:center;flex:none}
+.roles .ri svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8}
+.roles b{display:block;font-size:16px}
+.roles small{display:block;font-size:12.5px;color:var(--ink-3);margin-top:2px}
+.fsearch{display:flex;gap:8px;margin-top:10px}
+.fsearch .input{flex:1;min-width:0}
+.fsearch .btn{width:auto;padding:0 18px;flex:none}
+.demo-nums{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--ink-3);align-items:center}
+.demo-nums button{font-size:12px;font-weight:600;color:var(--blue);background:var(--tint);border-radius:999px;padding:4px 10px}
+.found2{display:flex;align-items:center;gap:10px;background:var(--paper);border:1.5px solid var(--blue);border-radius:16px;padding:12px 14px;margin-top:10px}
+.found2 .av{width:40px;height:40px;border-radius:50%;background:var(--tint);color:var(--blue);display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+.found2 .n{flex:1;min-width:0}
+.found2 .n b{display:block;font-size:15px}
+.found2 .n small{font-size:12px;color:var(--ink-3)}
+.found2 .pill{flex:none}
+.nf{font-size:13px;color:var(--ink-2);margin-top:10px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -673,11 +693,11 @@ const OTHER_DOTS = [[12,20],[18,34],[26,16],[34,40],[63,18],[82,40],[86,58],[76,
 function seed() {
   return {
     lang:"Urdu", name:"Ahmed Raza", code:"NOOR-42",
-    v:"welcome", vTab:"home", scanDone:false,
+    v:"role", vTab:"home", scanDone:false, famQ:"", famFound:null,
     trip:"", cities:[], locBusy:false, locCity:null, planBusy:false, planResult:null, plan:null, act:0, coFilter:"all", switching:false,
     phoneLocked:false, offline:false, balance:120,
     chat:[], chatBusy:false, draft:"", notif:null, did:[], autoRule:{on:true, below:1, add:3},
-    l:"login", lTab:"overview", otp:0, briefText:"", briefBusy:false, sel:null, open:null, confirmRemove:null,
+    l:"role", lTab:"overview", otp:0, briefText:"", briefBusy:false, sel:null, open:null, confirmRemove:null,
     approval:true, joinReq:null, pool:120, auto:true, requests:[], toast:null,
     cases:[{id:"CN-4790", member:"Rahim Uddin", title:"SIM is off", status:"provider", time:"Yesterday",
       summary:"Phone is locked to his home carrier, so the Saudi eSIM cannot install. A physical SIM was requested from the telecom provider."}],
@@ -757,6 +777,13 @@ function leaveCity() {
 const APPS = [["tiktok", "TikTok"], ["instagram", "Instagram"], ["snapchat", "Snapchat"], ["youtube", "YouTube"], ["games", "Online games"]];
 const KID_USE = {omar:{tiktok:1.1, instagram:.4, snapchat:.3, youtube:.3, games:.5, late:"most of TikTok after 11 PM"}, maryam:{tiktok:0, instagram:0, snapchat:.1, youtube:.5, games:.2, late:"mostly YouTube in the evening"}};
 const kidOf = id => S.members.find(m => m.id === id);
+const KID_PHONE = {omar:"+966 55 201 4417", maryam:"+966 55 201 4418"};
+const digits = t => (t || "").replace(/\D/g, "");
+function famLookup(q) {
+  const d = digits(q);
+  if (d.length < 6) return null;
+  return Object.keys(KID_PHONE).find(id => digits(KID_PHONE[id]).endsWith(d) || d.endsWith(digits(KID_PHONE[id]).slice(-9))) || "none";
+}
 const appName = id => (APPS.find(a => a[0] === id) || [id, id])[1];
 const usedToday = id => { const u = KID_USE[id], f = S.fam[id]; return Math.max(.2, APPS.reduce((t, [a]) => t + (f.apps[a] ? 0 : u[a] * .55), 0) + .3); };
 function famBlock(id, apps, on, by) {
@@ -768,8 +795,8 @@ function vFamily() {
   const kids = Object.keys(S.fam);
   const card = id => {
     const k = kidOf(id), f = S.fam[id], u = KID_USE[id];
-    const head = `<div class="kid-h"><div class="av">${esc(initials(k.name))}</div><div class="n"><b>${esc(k.name)}</b><small>Age ${k.age}, ${esc(coName(k.op))}, in Al-Noor group</small></div>${f.st === "accepted" ? `<span class="tag ok">In my family</span>` : f.st === "invited" ? `<span class="tag low">Waiting</span>` : ""}</div>`;
-    if (f.st === "none" || f.st === "declined") return `<div class="kid">${head}<p class="sub2">${f.st === "declined" ? `${first(k.name)} declined. Talk to them and ask again.` : `${first(k.name)} is in your group. Add them to your family to manage their data and apps.`}</p><button class="btn" data-fam-invite="${id}" style="margin-top:10px">${f.st === "declined" ? "Ask again" : `Add ${first(k.name)} to my family`}</button></div>`;
+    const head = `<div class="kid-h"><div class="av">${esc(initials(k.name))}</div><div class="n"><b>${esc(k.name)}</b><small>Age ${k.age}, ${esc(KID_PHONE[id])}</small></div>${f.st === "accepted" ? `<span class="tag ok">In my family</span>` : f.st === "invited" ? `<span class="tag low">Waiting</span>` : ""}</div>`;
+    if (f.st === "declined") return `<div class="kid">${head}<p class="sub2">${first(k.name)} declined. Talk to them and ask again.</p><button class="btn" data-fam-invite="${id}" style="margin-top:10px">Ask again</button></div>`;
     if (f.st === "invited") return `<div class="kid">${head}<p class="sub2">Request sent. ${first(k.name)} sees exactly what you'll be able to do and chooses to accept or decline.</p><button class="btn ghost" data-kidview="${id}" style="margin-top:10px">Open ${first(k.name)}'s phone (demo)</button></div>`;
     const used = usedToday(id), lim = f.limit, over = lim && used > lim * .8;
     const top = Object.entries(u).filter(([a]) => a !== "late" && !f.apps[a]).sort((a, b) => b[1] - a[1])[0];
@@ -786,10 +813,18 @@ function vFamily() {
       <div class="set" style="background:var(--soft)"><div class="t"><b>Bedtime</b>No data from 11 PM to 6 AM</div><button class="switch" role="switch" aria-checked="${f.bed}" data-fam-bed="${id}" aria-label="Bedtime"></button></div>
       <button class="link" data-kidview="${id}" style="margin-top:10px">See it on ${esc(first(k.name))}'s phone (demo)</button></div>`;
   };
+  const shown = kids.filter(id => S.fam[id].st !== "none");
+  const fid = S.famFound, fk = fid && fid !== "none" ? kidOf(fid) : null;
+  const result = !fid ? "" : fid === "none" ? `<p class="nf">No Connected user with that number. Check it and try again.</p>`
+    : S.fam[fid].st !== "none" ? `<p class="nf">${esc(first(fk.name))} is already in your list below.</p>`
+    : `<div class="found2"><div class="av">${esc(initials(fk.name))}</div><div class="n"><b>${esc(fk.name)}</b><small>${esc(KID_PHONE[fid])}, in Al-Noor group</small></div><button class="pill" data-fam-invite="${fid}">Send request</button></div>`;
   return `${status()}${offbar()}<div class="body">
     <h1 class="h" style="margin-top:4px">My family</h1>
-    <p class="sub">A small team inside your big group. Add your children, and they accept or decline.</p>
-    ${kids.map(card).join("")}
+    <p class="sub">Add your child by their phone number. They accept or decline.</p>
+    <form class="fsearch" id="fam-form"><input class="input" id="fam-q" inputmode="tel" placeholder="Child's phone number" value="${esc(S.famQ)}" autocomplete="off"><button class="btn">Find</button></form>
+    <div class="demo-nums">Demo numbers: ${kids.map(id => `<button type="button" data-fam-num="${esc(KID_PHONE[id])}">${esc(first(kidOf(id).name))}</button>`).join("")}</div>
+    ${result}
+    ${shown.map(card).join("")}
     <p class="never">Calls, maps, the assistant and emergency numbers are never blocked. You can't read your children's messages; you only choose which apps use mobile data and how much.</p>
   </div>${tabsV()}`;
 }
@@ -972,6 +1007,7 @@ function renderV() {
   const keep = $(".body", v)?.scrollTop || 0;
   let html = "";
   switch (S.v) {
+    case "role": html = roleScreen("v"); break;
     case "welcome": html = vWelcome(); break;
     case "join": html = vJoin(); break;
     case "scan": html = vScan(); break;
@@ -990,10 +1026,23 @@ function renderV() {
 }
 const offbar = () => S.offline ? `<div class="offbar"><i></i>No internet. Your offline kit and on-device AI still work.</div>` : "";
 
+function roleScreen(side) {
+  const st = side === "v" ? status() : statusL();
+  return `${st}<div class="body">
+    <div class="hero-logo" style="width:64px;height:64px;margin:22px 0 14px">${logo()}</div>
+    <h1 class="h">Welcome</h1>
+    <p class="sub">${side === "v" ? `${esc(OP.name)} visitor assistant, powered by Connected.` : "Connected, for visitors and their groups."} How are you travelling?</p>
+    <div class="roles">
+      <button data-role="member" data-side="${side}"><span class="ri">${ICON.family}</span><span><b>I'm a visitor</b><small>Get online, get help, stay with your group</small></span></button>
+      <button data-role="leader" data-side="${side}"><span class="ri">${ICON.cases}</span><span><b>I'm a group leader</b><small>See your group's SIMs, data and location</small></span></button>
+    </div>
+    <p class="small" style="margin-top:14px">Travelling alone? Choose visitor and skip the group step.</p>
+  </div>`;
+}
 function vWelcome() {
   return `${status()}<div class="body">
     <div class="hero-logo">${logo()}</div>
-    <span class="ai-tag" style="align-self:flex-start;margin-top:4px">${SPARK} ${esc(OP.name)} visitor assistant, powered by Connected</span>
+    <button class="link" data-go="role" style="align-self:flex-start;margin-top:4px">Back</button>
     <h1 class="h" style="margin-top:10px">Welcome to Saudi Arabia</h1>
     <p class="sub">Let's get you online. Pick the language you want help in.</p>
     <div class="langs">${LANGS.map(l => `<button class="lang" data-lang="${l.id}" aria-pressed="${S.lang === l.id}"><b${dirOf(l.native)}>${esc(l.native)}</b><small>${esc(l.id)}</small></button>`).join("")}</div>
@@ -1610,7 +1659,8 @@ function renderL() {
   applyPrefs("l", l);
   const keep = $(".body", l)?.scrollTop || 0;
   let html = "";
-  if (S.l === "login") html = lLogin();
+  if (S.l === "role") html = roleScreen("l");
+  else if (S.l === "login") html = lLogin();
   else if (S.l === "create") html = lCreate();
   else if (S.l === "qr") html = lQR();
   else html = S.lTab === "settings" ? `${statusL()}${settingsScreen("l")}${tabsL()}` : {overview:lOverview, map:lMap, members:lMembers, cases:lCases}[S.lTab]();
@@ -1860,13 +1910,21 @@ document.addEventListener("click", e => {
   if (d.mic) return micClick(d.mic);
   if (d.pref) { const side = d.side, cur = P[side][d.pref]; const val = d.val === "toggle" ? !cur : d.pref === "size" ? +d.val : d.val; setPref(side, d.pref, val); return; }
   if (d.resetPrefs) { P[d.resetPrefs] = {...PREF0, ...fromPhone}; savePrefs(); log("event", "Settings reset", "Back to the phone's own settings."); renderV(); renderL(); return; }
+  if (d.role) {
+    const side = d.side, r = d.role;
+    if (side === "v" && r === "member") { S.v = "welcome"; log("event", "Role chosen", "Visitor. Starting the visitor setup."); return renderV(); }
+    if (side === "l" && r === "leader") { S.l = "login"; log("event", "Role chosen", "Group leader. Starting the leader sign-in."); return renderL(); }
+    if (r === "leader") { if (S.l === "role") S.l = "login"; setView("both"); log("event", "Role chosen", "Group leader. In this demo the leader's screens run on the right-hand phone."); renderL(); return; }
+    if (S.v === "role") S.v = "welcome"; setView("both"); log("event", "Role chosen", "Visitor. In this demo the visitor's screens run on the left-hand phone."); renderV(); return;
+  }
   if (d.city) { const i = S.cities.indexOf(d.city); i < 0 ? S.cities.push(d.city) : S.cities.splice(i, 1); S.planResult = null; return renderV(); }
   if (t.id === "grp-route") { GROUP_ROUTE.forEach(id => { if (!S.cities.includes(id)) S.cities.push(id); }); S.planResult = null; log("event", "Group route added", "From the Al-Noor group's itinerary: Makkah, the road, Madinah."); return renderV(); }
   if (t.id === "use-loc") { S.locBusy = true; renderV(); setTimeout(() => { S.locBusy = false; S.locCity = "makkah"; if (!S.cities.includes("makkah")) S.cities.unshift("makkah"); S.planResult = null; log("event", "Location service", "Phone location: Makkah (simulated)."); renderV(); }, 900); return; }
   if (d.cov) { S.covCo = d.cov; return renderV(); }
   if (t.id === "cov-prep") return covPrep();
   if (t.id === "d-leave") return leaveCity();
-  if (d.famInvite) { const k = kidOf(d.famInvite); S.fam[d.famInvite].st = "invited"; log("event", "Family request sent", `Ahmed asked ${k.name} (${k.age}) to join his family team inside Al-Noor group. ${first(k.name)} must accept.`); return renderV(); }
+  if (d.famNum) { S.famQ = d.famNum; S.famFound = famLookup(d.famNum); log("event", "Family search", S.famFound && S.famFound !== "none" ? `Number ${d.famNum} belongs to ${kidOf(S.famFound).name}, a member of Al-Noor group.` : `No user found for ${d.famNum}.`); return renderV(); }
+  if (d.famInvite) { const k = kidOf(d.famInvite); S.fam[d.famInvite].st = "invited"; S.famFound = null; S.famQ = ""; log("event", "Family request sent", `Ahmed sent a family request to ${KID_PHONE[d.famInvite]} (${k.name}, ${k.age}). ${first(k.name)} must accept on his phone.`); return renderV(); }
   if (d.kidview) { S.kidView = d.kidview; return renderV(); }
   if (d.kidclose) { S.kidView = null; return renderV(); }
   if (d.kidAcc) { const id = S.kidView, k = kidOf(id); S.fam[id].st = "accepted"; S.kidView = null; log("event", "Family request accepted", `${k.name} accepted. Ahmed can now set data limits and block apps on mobile data.`); showToast("Family team", `${k.name} joined Ahmed's family team.`); notify({title:`${first(k.name)} accepted`, text:`${first(k.name)} is in your family now. You can set a daily limit and choose which apps use mobile data.`, actions:[{label:"OK", fn:"dismiss"}]}); return renderV(); }
@@ -1930,7 +1988,10 @@ document.addEventListener("keydown", e => {
   if (e.key === "Enter" && e.target.closest && e.target.closest("[data-sel]")) { S.sel = e.target.closest("[data-sel]").dataset.sel; renderL(); }
   if (e.target.id === "trip" && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); findPlan(); }
 });
-document.addEventListener("submit", e => { if (e.target.id === "chat-form") { e.preventDefault(); sendChat($("#draft").value); } });
+document.addEventListener("submit", e => {
+  if (e.target.id === "chat-form") { e.preventDefault(); sendChat($("#draft").value); }
+  if (e.target.id === "fam-form") { e.preventDefault(); S.famQ = $("#fam-q").value; S.famFound = famLookup(S.famQ); log("event", "Family search", S.famFound && S.famFound !== "none" ? `Number found: ${kidOf(S.famFound).name}, a member of Al-Noor group.` : "No user found for that number."); renderV(); }
+});
 document.addEventListener("input", e => { if (e.target.id === "trip") S.trip = e.target.value; if (e.target.id === "draft") S.draft = e.target.value; });
 
 function setView(v) {
@@ -1968,8 +2029,8 @@ const clickEl = sel => { const el = document.querySelector(sel); if (el) el.clic
 const until = async (fn, ms = 20000) => { const t0 = Date.now(); while (!fn() && Date.now() - t0 < ms) await wait(150); };
 const PITCH = [
   {t:"An AI agent inside the operator's own app", d:"Ahmed, a pilgrim from Pakistan who speaks Urdu, opens his operator's app; Connected runs inside it under the operator's brand. Abdullah, his group leader, uses the Connected dashboard.", run:async () => { restart(); setView("both"); }},
-  {t:"Abdullah creates the group", d:"He signs in with his phone number, creates the group and gets a QR code. He chooses to approve everyone who joins.", run:async () => { clickEl("#l-next"); await wait(1300); clickEl("#l-next"); await wait(900); clickEl("#l-create"); }},
-  {t:"Ahmed joins with one scan", d:"Ahmed picks Urdu and scans the QR code. No ID form, because his visa is already checked. Abdullah accepts him from his dashboard.", run:async () => { clickEl("#v [data-go=join]"); await wait(700); clickEl("#v [data-go=scan]"); await until(() => S.scanDone); await wait(800); clickEl("#join-scan"); await wait(1400); clickEl("#l-done"); await wait(1600); clickEl("#j-accept"); }},
+  {t:"Abdullah creates the group", d:"He picks group leader, signs in with his phone number, creates the group and gets a QR code. He chooses to approve everyone who joins.", run:async () => { clickEl("#l [data-role=leader]"); await wait(700); clickEl("#l-next"); await wait(1300); clickEl("#l-next"); await wait(900); clickEl("#l-create"); }},
+  {t:"Ahmed joins with one scan", d:"Ahmed taps visitor, picks Urdu and scans the QR code. No ID form, because his visa is already checked. Abdullah accepts him from his dashboard.", run:async () => { clickEl("#v [data-role=member]"); await wait(700); clickEl("#v [data-go=join]"); await wait(700); clickEl("#v [data-go=scan]"); await until(() => S.scanDone); await wait(800); clickEl("#join-scan"); await wait(1400); clickEl("#l-done"); await wait(1600); clickEl("#j-accept"); }},
   {t:"The AI picks his plan", d:"Ahmed shares his location and his group's route, then describes his trip in Urdu. The AI matches the operator's plans to his trip and checks signal on his route.", run:async () => { await wait(300); clickEl("#use-loc"); await wait(1200); clickEl("#grp-route"); await wait(900); clickEl("#v .chip"); await until(() => S.planResult); await wait(2200); clickEl("#v .plan.best"); await until(() => S.act >= 4); await wait(900); clickEl("#v [data-go=app]"); }},
   {t:"The AI sees trouble coming and fixes it", d:"The forecast model sees his data will run out tonight, during the trip to Madinah. The assistant tops him up from the group's data by itself, with an undo.", run:async () => { clickEl("#d-low"); await wait(3200); clickEl("#v [data-notif='0']"); await until(() => S.notif && S.notif.title.startsWith("Done")); }},
   {t:"He goes offline. Abdullah still finds him", d:"No internet means no live GPS, so Connected uses the next best: his last known location, then the telecom network, then a nearby group member's phone.", run:async () => { S.notif = null; clickEl("#d-off"); await wait(400); clickEl("#v [data-notif='1']"); clickEl("#l [data-ltab=map]"); S.sel = "ahmed"; renderL(); }},
