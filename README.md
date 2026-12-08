@@ -17,6 +17,8 @@ Connected is a working front-end prototype: one HTML file with live Claude AI (t
 3. Choose **Both** to see the visitor and leader phones side by side. Use **Inside the …** at the top to switch between the STC, Mobily and Zain app versions (names only, sample plans).
 4. Press **Pitch mode** for the guided 8-step story, or click freely. **Restart demo** resets everything.
 
+On a phone, the link opens the visitor app full screen; switch to **Group leader** at the top.
+
 Things to try: the Assistant in any language ("my internet stopped"), **Try it at 3 AM**, **Leave Makkah**, the Family tab, Settings (dark mode, colour-blind modes, simple mode), **Change my plan**, and the **Operator console** tab on the right (what the operator's team sees: AI-solved share, calls avoided, revenue from AI actions, case queue).
 
 ## Files
@@ -90,6 +92,8 @@ Flow: the app builds a prompt from live state (visitor, group, language, last 8 
 | Feature | Status |
 | --- | --- |
 | Start screen: choose visitor or group leader | Works |
+| Travel on your own, then join or create a group any time (own group gets a QR code) | Works |
+| Works on real phones: full-screen app on small screens, desktop shows both phones | Works |
 | Onboarding, QR join, leader approval / remove | Works (QR scan simulated) |
 | Agent inside the operator app (STC / Mobily / Zain versions) | Works (operator names as text only; sample plans) |
 | Smart plan picker with location and coverage | Works (sample coverage) |

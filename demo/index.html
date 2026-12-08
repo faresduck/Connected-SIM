@@ -541,6 +541,36 @@ body.pitching .stage{padding-bottom:150px}
 .found2 .n small{font-size:12px;color:var(--ink-3)}
 .found2 .pill{flex:none}
 .nf{font-size:13px;color:var(--ink-2);margin-top:10px}
+/* ---------- solo visitors + own groups ---------- */
+.solo-card{display:flex;align-items:center;gap:12px;text-align:start;width:100%;background:var(--paper);border:1.5px solid var(--line);border-radius:16px;padding:14px;margin-top:10px;transition:border-color .15s}
+.solo-card:hover{border-color:var(--blue)}
+.solo-card .ri{width:40px;height:40px;border-radius:12px;background:var(--tint);color:var(--blue);display:grid;place-items:center;flex:none}
+.solo-card .ri svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+.solo-card b{display:block;font-size:15px}
+.solo-card small{display:block;font-size:12.5px;color:var(--ink-3);margin-top:2px}
+.gcard{background:var(--paper);border-radius:18px;padding:14px 16px;margin-top:12px}
+.gcard .t{font-size:12.5px;color:var(--ink-2);line-height:1.45}
+.gcard .t b{display:block;font-size:15px;color:var(--ink)}
+.gcard .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.qrbox{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--paper);border-radius:18px;padding:16px;margin-top:12px}
+.qrbox svg{width:170px;height:170px}
+.qrbox code{font-size:18px;font-weight:700;letter-spacing:.04em;color:var(--ink)}
+/* ---------- real phones: the app fills the screen ---------- */
+@media (max-width:520px){
+  .bar-in{gap:8px 10px;padding:10px 12px}
+  .brand small,.opsel{font-size:12px}
+  .brand small{display:none}
+  .seg{order:5;width:100%}
+  .seg button{flex:1;font-size:13px;padding:8px 6px}
+  .stage{padding:0 0 24px;gap:16px}
+  .device-cap{display:none}
+  .device{width:100%;min-width:0}
+  .phone{width:100%;height:calc(100dvh - var(--tb,120px));min-height:560px;border-radius:0;padding:0;box-shadow:none;background:transparent}
+  .scr{border-radius:0}
+  .island{display:none}
+  .log{margin:0 12px;width:auto;max-width:none}
+  .input,select,textarea{font-size:16px}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -693,7 +723,7 @@ const OTHER_DOTS = [[12,20],[18,34],[26,16],[34,40],[63,18],[82,40],[86,58],[76,
 function seed() {
   return {
     lang:"Urdu", name:"Ahmed Raza", code:"NOOR-42",
-    v:"role", vTab:"home", scanDone:false, famQ:"", famFound:null,
+    v:"role", vTab:"home", scanDone:false, famQ:"", famFound:null, me:null, myGroup:null, showQR:false, gType:"Family",
     trip:"", cities:[], locBusy:false, locCity:null, planBusy:false, planResult:null, plan:null, act:0, coFilter:"all", switching:false,
     phoneLocked:false, offline:false, balance:120,
     chat:[], chatBusy:false, draft:"", notif:null, did:[], autoRule:{on:true, below:1, add:3},
@@ -756,18 +786,18 @@ function covPrep(fromNotif) {
   const g = gapOf(me().op || "stc");
   addDid("Saved the offline map for the road to Madinah");
   addDid(`Messages you send in the gap will go out as soon as signal is back`);
-  addDid("Told Abdullah you'll have weak signal for about " + g.mins + " min");
+  if (inGroup()) addDid("Told Abdullah you'll have weak signal for about " + g.mins + " min");
   log("tool", "Coverage prep", `Offline map saved, message queue on, leader told. Gap: km ${g.first} onward, about ${g.mins} min.`);
-  if (!fromNotif) notify({title:"Ready for the weak stretch", text:`Offline map saved, your messages will wait and send when signal is back, and Abdullah knows you'll have weak signal for about ${g.mins} minutes. Emergency calls still work on any network.`, actions:[{label:"OK", fn:"dismiss"}]});
+  if (!fromNotif) notify({title:"Ready for the weak stretch", text:`Offline map saved, your messages will wait and send when signal is back, ${inGroup() ? `and Abdullah knows you'll have weak signal for about ${g.mins} minutes.` : "and you'll get a message when signal is back."} Emergency calls still work on any network.`, actions:[{label:"OK", fn:"dismiss"}]});
   renderV(); renderL();
 }
 function leaveCity() {
   const m = me(); if (S.offline || !m) return;
   S.leftCity = true;
   const op = OP.id, g = gapOf(op);
-  const onOp = g.weak + g.none ? total() : 0;
+  const onOp = inGroup() && g.weak + g.none ? total() : 0;
   log("ml", "Coverage model", `GPS shows ${first(m.name)} leaving Makkah on the Madinah road. ${OP.name} signal is weak from km ${g.first} for about ${g.mins} min.`);
-  notify({title:"Leaving Makkah: weak signal ahead", text:`In about ${Math.round((g.first - 60) / 90 * 60)} minutes signal gets weak for about ${g.mins} minutes. I saved the offline map, will hold your messages until signal is back, and told Abdullah.`,
+  notify({title:"Leaving Makkah: weak signal ahead", text:`In about ${Math.round((g.first - 60) / 90 * 60)} minutes signal gets weak for about ${g.mins} minutes. I saved the offline map, will hold your messages until signal is back${inGroup() ? ", and told Abdullah" : ""}.`,
     actions:[{label:"OK", fn:"covOk"}]});
   covPrep(true);
   if (onOp) showToast("Bus leaving Makkah", `The group hits weak signal for about ${g.mins} min after km ${g.first}. Offline maps saved, messages will queue and send later.`);
@@ -817,7 +847,7 @@ function vFamily() {
   const fid = S.famFound, fk = fid && fid !== "none" ? kidOf(fid) : null;
   const result = !fid ? "" : fid === "none" ? `<p class="nf">No Connected user with that number. Check it and try again.</p>`
     : S.fam[fid].st !== "none" ? `<p class="nf">${esc(first(fk.name))} is already in your list below.</p>`
-    : `<div class="found2"><div class="av">${esc(initials(fk.name))}</div><div class="n"><b>${esc(fk.name)}</b><small>${esc(KID_PHONE[fid])}, in Al-Noor group</small></div><button class="pill" data-fam-invite="${fid}">Send request</button></div>`;
+    : `<div class="found2"><div class="av">${esc(initials(fk.name))}</div><div class="n"><b>${esc(fk.name)}</b><small>${esc(KID_PHONE[fid])}, Connected user</small></div><button class="pill" data-fam-invite="${fid}">Send request</button></div>`;
   return `${status()}${offbar()}<div class="body">
     <h1 class="h" style="margin-top:4px">My family</h1>
     <p class="sub">Add your child by their phone number. They accept or decline.</p>
@@ -833,7 +863,7 @@ function vKid() {
   let body;
   if (f.st === "invited") body = `<div class="hero-logo" style="margin-top:6px">${logo()}</div>
     <h1 class="h2" style="margin-top:12px">Your father, Ahmed, wants to add you to his family</h1>
-    <p class="sub">You stay in Al-Noor group either way. If you accept, he can:</p>
+    <p class="sub">Your SIM and any group you're in stay the same either way. If you accept, he can:</p>
     <div style="margin-top:8px"><div class="perm"><i>✓</i>See how much data you use</div><div class="perm"><i>✓</i>Choose which apps can use mobile data</div><div class="perm"><i>✓</i>Set a daily data limit and a bedtime</div>
     <p class="sub" style="margin-top:10px">He can't:</p><div class="perm no"><i>✕</i>Read your messages or see what you post</div><div class="perm no"><i>✕</i>Block calls, maps or emergency numbers</div></div>`;
   else {
@@ -892,7 +922,8 @@ function settingsScreen(side) {
     <div class="sbox"><div class="t"><b>Name</b>${esc(v ? me().name : "Abdullah (group leader)")}</div></div>
     <div class="sbox"><div class="t"><b>Language</b>The app and the assistant use this language.</div>
       <select class="select" data-langsel="${side}" aria-label="Language">${(v ? LANGS : LANGS.filter(l => ["English", "Arabic"].includes(l.id))).map(l => `<option value="${l.id}" ${(v ? S.lang : (P.l.lang || "English")) === l.id ? "selected" : ""}>${esc(l.native)}${l.native !== l.id ? " (" + l.id + ")" : ""}</option>`).join("")}</select></div>
-    ${v ? tog(side, "shareLoc", "Share my location with Abdullah", "Only your group leader sees it, and only during the trip.") : ""}
+    ${v ? groupCard() : ""}
+    ${v && inGroup() ? tog(side, "shareLoc", "Share my location with Abdullah", "Only your group leader sees it, and only during the trip.") : ""}
     ${tog(side, "alerts", "Reminders and alerts", v ? "Before data runs out, before your plan ends, and when the group meets." : "Low data, offline members and join requests.")}
 
     <div class="sgh">Display</div>
@@ -917,7 +948,9 @@ function settingsScreen(side) {
     <p class="small" style="margin:10px 0 6px">Settings are saved on this phone and work offline.</p>
   </div>`;
 }
-const me = () => S.members.find(m => m.you);
+const me = () => S.members.find(m => m.you) || S.me;
+const inGroup = () => !!S.members.find(m => m.you);
+const locTo = () => inGroup() ? "Abdullah" : S.myGroup ? S.myGroup.name : "your contacts";
 function st(m) {
   if (m.sim === "setup") return "inv";
   if (m.you && S.offline) return "off";
@@ -1012,6 +1045,8 @@ function renderV() {
     case "join": html = vJoin(); break;
     case "scan": html = vScan(); break;
     case "wait": html = vWait(); break;
+    case "create": html = vCreate(); break;
+    case "mygroup": html = vMyGroup(); break;
     case "declined": html = vEnd("Your request wasn't accepted", "The group leader declined the request. Check the code with your leader, or join another group.", false); break;
     case "removed": html = vEnd("You left the group", "The group leader removed you from Al-Noor Umrah group. Your SIM and data still work.", false); break;
     case "plan": html = vPlan(); break;
@@ -1052,10 +1087,12 @@ function vWelcome() {
 function vJoin() {
   return `${status()}<div class="body">
     <button class="link" data-go="welcome" style="align-self:flex-start;margin-top:4px">Back</button>
-    <h1 class="h" style="margin-top:14px">Join your group</h1>
-    <p class="sub">Scan the QR code your group leader shows you. Your visa is already checked, so there's no ID form.</p>
+    <h1 class="h" style="margin-top:14px">Your group</h1>
+    <p class="sub">In a group? Scan your leader's QR code. Your visa is already checked, so there's no ID form.</p>
     <button class="btn" data-go="scan" style="margin-top:18px">${CAM} Scan the group QR code</button>
-    <div class="or">or type the code</div>
+    <button class="solo-card" id="go-solo"><span class="ri">${ICON.pin}</span><span><b>I'm travelling on my own</b><small>Skip the group. You can join or create one later.</small></span></button>
+    <button class="solo-card" data-go="create"><span class="ri">${ICON.family}</span><span><b>Create my own group</b><small>For your family or friends. You'll get a QR code to share.</small></span></button>
+    <div class="or">or type a group code</div>
     <div class="field"><label for="code">Group code</label><input class="input" id="code" value="${esc(S.code)}" autocomplete="off"></div>
     <div class="field"><label for="nm">Your name</label><input class="input" id="nm" value="${esc(S.name)}" autocomplete="name"></div>
   </div><div class="foot"><button class="btn ghost" id="join-code">Join with code</button></div>`;
@@ -1073,6 +1110,29 @@ function vScan() {
     <div class="field"><label for="nm">Your name</label><input class="input" id="nm" value="${esc(S.name)}" autocomplete="name"></div>
     <p class="small" style="margin-top:10px">${S.approval ? "This group asks the leader to approve new members. You'll get in as soon as Abdullah accepts." : "This group lets members join straight away."}</p>
   </div><div class="foot"><button class="btn" id="join-scan">${S.approval ? "Request to join" : "Join group"}</button></div>`;
+}
+function vCreate() {
+  return `${status()}<div class="body">
+    <button class="link" data-go="${S.plan ? "app" : "join"}" style="align-self:flex-start;margin-top:4px">Back</button>
+    <h1 class="h" style="margin-top:14px">Create a group</h1>
+    <p class="sub">You lead it. People join by scanning your QR code.</p>
+    <div class="field"><label for="og-name">Group name</label><input class="input" id="og-name" value="${esc(first(S.name || "Ahmed Raza"))}'s family" autocomplete="off"></div>
+    <div class="opt" role="group" aria-label="Group type" style="margin-top:12px">${["Family", "Friends", "Tour group"].map(g => `<button data-gtype="${g}" aria-pressed="${S.gType === g}">${g}</button>`).join("")}</div>
+    <div class="set" style="margin-top:12px"><div class="t"><b>Approve new members</b>You accept each person before they join</div><button class="switch" role="switch" aria-checked="true" id="og-approve" aria-label="Approve new members"></button></div>
+  </div><div class="foot"><button class="btn" id="og-create">Create group</button></div>`;
+}
+function vMyGroup() {
+  const g = S.myGroup;
+  return `${status()}<div class="body" style="text-align:center">
+    <h1 class="h" style="margin-top:14px">${esc(g.name)}</h1>
+    <p class="sub">Show this QR code, or share the code. You approve everyone who joins.</p>
+    <div class="qrbox">${qrSVG(g.code)}<code>${esc(g.code)}</code><span class="small">${g.type}, ${g.n} member${g.n > 1 ? "s" : ""}</span></div>
+  </div><div class="foot"><button class="btn" data-go="${S.plan ? "app" : "plan"}">${S.plan ? "Done" : "Continue"}</button></div>`;
+}
+function groupCard() {
+  if (inGroup()) return `<div class="gcard"><div class="t"><b>Al-Noor Umrah group</b>Leader: Abdullah. ${total()} members.</div><div class="acts"><button class="pill ghost" id="grp-leave">Leave group</button></div></div>`;
+  if (S.myGroup) return `<div class="gcard"><div class="t"><b>${esc(S.myGroup.name)}</b>You lead this group. ${S.myGroup.n} member${S.myGroup.n > 1 ? "s" : ""}, code ${esc(S.myGroup.code)}.</div><div class="acts"><button class="pill" data-go="mygroup">Show QR code</button><button class="pill ghost" id="grp-end">Close group</button></div></div>`;
+  return `<div class="gcard"><div class="t"><b>Travelling on your own</b>Join a group to share data and location, or create one for your family or friends.</div><div class="acts"><button class="pill" data-go="join">Join a group</button><button class="pill ghost" data-go="create">Create a group</button></div></div>`;
 }
 function vWait() {
   return `${status()}<div class="body" style="text-align:center">
@@ -1120,7 +1180,7 @@ function vPlan() {
     <div class="step-h"><i>1</i>Where are you going?</div>
     <button class="locbtn ${S.locCity ? "done" : ""}" id="use-loc" ${S.locBusy ? "disabled" : ""}>${ICON.pin}${S.locBusy ? "Finding you…" : S.locCity ? `You're in ${esc(place(S.locCity).name)}` : "Use my location"}</button>
     <div class="cities" role="group" aria-label="Places">
-      ${GROUP_ROUTE.every(id => S.cities.includes(id)) ? "" : `<button class="grp" id="grp-route">+ My group's route</button>`}
+      ${!inGroup() || GROUP_ROUTE.every(id => S.cities.includes(id)) ? "" : `<button class="grp" id="grp-route">+ My group's route</button>`}
       ${PLACES.map(c => `<button data-city="${c.id}" aria-pressed="${S.cities.includes(c.id)}">${esc(pShort(c))}</button>`).join("")}</div>
     ${S.cities.length ? `<div class="cmx"><table><thead><tr><th>${esc(OP.name)} signal</th><th></th></tr></thead><tbody>
       ${S.cities.map(id => { const c = place(id); return `<tr><td>${esc(pShort(c))}</td><td style="text-align:end">${sig4(c[OP.id])}</td></tr>`; }).join("")}</tbody></table></div>` : ""}
@@ -1166,7 +1226,7 @@ function vHome() {
       <div class="l">${empty ? "Your internet has stopped. Tap the first button." : `Enough until: ${esc(runsOut.toLowerCase())}`}</div></div>
     <div class="bigact">
       <button data-sask="My internet is not working">${ICON.wifi}My internet isn't working</button>
-      <button id="k-loc">${ICON.pin}Send my location to Abdullah</button>
+      <button id="k-loc">${ICON.pin}Send my location${inGroup() ? " to Abdullah" : ""}</button>
       <button class="sos-b" data-vtab="kit">${ICON.sos}Emergency help</button></div>
     <p class="small" style="margin-top:12px">Simple mode is on. Turn it off in Settings.</p>
     <div class="demo-ctl"><p>Demo controls</p><div>
@@ -1174,17 +1234,18 @@ function vHome() {
       <button id="d-night">${S.night ? "Back to daytime" : "Try it at 3 AM"}</button></div></div>
   </div>${tabsV()}`;
   return `${status()}${offbar()}<div class="body">
-    <p class="small" style="margin-top:4px">Al-Noor Umrah group</p>
+    <p class="small" style="margin-top:4px">${inGroup() ? "Al-Noor Umrah group" : S.myGroup ? esc(S.myGroup.name) : "Travelling on your own"}</p>
     <h1 class="h" style="font-size:24px">Assalamu alaikum, ${esc(first(m.name))}</h1>
     <div class="data ${empty ? "empty" : ""}">
       <div class="n">${esc(gb(m.left).replace(" GB", ""))}<small> GB left</small></div>
       <div class="l">${esc(planLabel(p))}, ${m.total} GB plan, day 3 of ${p.days}</div>
       <div class="meter"><i style="transform:scaleX(${Math.min(1, m.left / (m.total || 1))})"></i></div>
-      <div class="foot2"><span>Balance SAR ${S.balance}</span><span>Leader: Abdullah</span></div>
+      <div class="foot2"><span>Balance SAR ${S.balance}</span><span>${inGroup() ? "Leader: Abdullah" : S.myGroup ? "You lead your group" : "No group"}</span></div>
     </div>
     <button class="btn ghost" id="switch-co" style="margin-top:10px">Change my plan</button>
+    ${inGroup() ? "" : groupCard()}
     <div class="panel"><div class="ph"><b>${SPARK} Data forecast</b><span>AI, from your usage</span></div>
-      <p>Runs out: <b>${esc(runsOut)}</b>. You use about ${gb(m.daily)} a day, most of it on video calls at night.${S.autoRule.on ? ` If you drop below ${S.autoRule.below} GB, I'll add ${S.autoRule.add} GB from your group automatically.` : ""}</p>
+      <p>Runs out: <b>${esc(runsOut)}</b>. You use about ${gb(m.daily)} a day, most of it on video calls at night.${S.autoRule.on ? ` If you drop below ${S.autoRule.below} GB, I'll add ${S.autoRule.add} GB ${inGroup() ? "from your group" : "from your balance"} automatically.` : ""}</p>
       <div class="bars">${proj.map((v, i) => `<div class="col"><em>${r1(v)}</em><i class="${v <= .05 ? "bad" : v < m.daily ? "warn" : "hi"}" style="height:${Math.max(4, v / pmax * 62)}px"></i><small>${i === 0 ? "Today" : "+" + i + "d"}</small></div>`).join("")}</div></div>
     ${coveragePanel()}
     <div class="panel"><div class="ph"><b>When you use data</b><span>Average per day</span></div>
@@ -1242,14 +1303,17 @@ function vKit() {
       <p>${off ? "Your phone still has a signal, so I can buy data and send your location by SMS. GPS works without internet." : "Map, help card and emergency numbers are saved. If your internet stops, the on-device AI takes over."}</p></div>
     <div class="kit-acts">
       <button class="btn" id="k-buy" ${off ? "" : "disabled"}>${SPARK_W} Buy 5 GB for me (by SMS, SAR 15)</button>
-      <button class="btn ghost" id="k-loc">Send my location to Abdullah${off ? " (by SMS)" : ""}</button>
+      <button class="btn ghost" id="k-loc">Send my location${inGroup() ? " to Abdullah" : ""}${off ? " (by SMS)" : ""}</button>
     </div>
     <div class="sec">Saved map <span>Hotel ${HOTEL.dist}, about ${HOTEL.walk} walk</span></div>
     ${miniMap()}
     <div class="sec">Show this if you're lost</div>
-    <div class="help-card"><div class="ar">أنا تائه. أرجو مساعدتي للوصول إلى فندق مجموعتي.</div>
+    ${inGroup() ? `<div class="help-card"><div class="ar">أنا تائه. أرجو مساعدتي للوصول إلى فندق مجموعتي.</div>
       <div class="ar2">${esc(HOTEL.ar)}<br>قائد المجموعة: عبدالله <span dir="ltr" style="unicode-bidi:isolate">${esc(LEADER_PHONE)}</span></div>
-      <div class="en">"I'm lost. Please help me get to my group's hotel." With your hotel and your leader's number, filled in from your group.</div></div>
+      <div class="en">"I'm lost. Please help me get to my group's hotel." With your hotel and your leader's number, filled in from your group.</div></div>`
+    : `<div class="help-card"><div class="ar">أنا تائه. أرجو مساعدتي للوصول إلى فندقي.</div>
+      <div class="ar2">${esc(HOTEL.ar)}</div>
+      <div class="en">"I'm lost. Please help me get to my hotel." With your hotel, filled in from your booking.</div></div>`}
     <div class="sec">Emergency numbers <span>Work even with no credit</span></div>
     <div class="sos">${EMERGENCY.map(e => `<div class="s"><span class="num ${e.red ? "" : "g"}">${e.n}</span><div class="t"><b>${esc(e.t)}</b><small>${esc(e.d)}</small></div><button class="${e.red ? "" : "g"}" data-call="${e.n}">Call</button></div>`).join("")}</div>
   </div>${tabsV()}`;
@@ -1282,8 +1346,9 @@ function submitJoin(viaCode) {
 function acceptJoin() {
   const name = S.joinReq ? S.joinReq.name : S.name;
   S.joinReq = null;
-  if (!me()) S.members.unshift({id:"ahmed", name, lang:S.lang, left:0, total:0, daily:2.2, sim:"setup", you:true, loc:{x:60,y:52,src:"live"}});
-  S.flash = "ahmed"; S.v = "plan";
+  if (!inGroup()) { if (S.me) { S.members.unshift({...S.me, loc:{x:60,y:52,src:"live"}}); S.me = null; } else S.members.unshift({id:"ahmed", name, lang:S.lang, op:OP.id, left:0, total:0, daily:2.2, sim:"setup", you:true, loc:{x:60,y:52,src:"live"}}); }
+  S.myGroup = null;
+  S.flash = "ahmed"; S.v = S.plan ? "app" : "plan";
   log("event", "Joined group", `${name} is now in Al-Noor Umrah group.`);
   renderV(); renderL();
 }
@@ -1353,7 +1418,7 @@ function demoLow() {
   m.left = 1.9; S.flash = "ahmed";
   const hrs = Math.round(m.left / m.daily * 24);
   log("ml", "Forecast model", `${m.name}: ${gb(m.left)} left, ${gb(m.daily)} a day, heaviest after 9 PM. Predicts empty in about ${hrs} hours, during tomorrow's trip to Madinah.`);
-  notify({title:"Your data runs out tonight", text:`At your usual use (about ${gb(m.daily)} a day, mostly video calls after 9 PM) you'll run out in about ${hrs} hours. I'll add 3 GB from your group at 9 PM so you're never cut off.`,
+  notify({title:"Your data runs out tonight", text:`At your usual use (about ${gb(m.daily)} a day, mostly video calls after 9 PM) you'll run out in about ${hrs} hours. I'll add 3 GB ${inGroup() ? "from your group" : "from your balance"} at 9 PM so you're never cut off.`,
     actions:[{label:"OK, do it", fn:"autoTopup"}, {label:"Buy my own 5 GB", fn:"buy5"}, {label:"Not now", fn:"dismiss"}]});
   renderV(); renderL();
 }
@@ -1373,7 +1438,7 @@ const NOTIF_FN = {
     log("tool", "Scheduled action", "Top-up of 3 GB booked for 9 PM. (Demo: runs now.)");
     await wait(1400);
     const r = topupFromGroup(3, "Smart top-up before data ran out");
-    if (r.ok) notify({title:"Done: 3 GB added", text:`Added 3 GB from your group. You now have ${gb(me().left)}, enough until tomorrow night.`, actions:[{label:"OK", fn:"dismiss"}, {label:"Undo", fn:"undoTopup"}]});
+    if (r.ok) notify({title:"Done: 3 GB added", text:`Added 3 GB ${r.bought ? "from your balance" : "from your group"}. You now have ${gb(me().left)}, enough until tomorrow night.`, actions:[{label:"OK", fn:"dismiss"}, {label:"Undo", fn:"undoTopup"}]});
     else notify({title:"Asked Abdullah for 3 GB", text:"Your group needs the leader's OK for top-ups. I sent him the request and I'll tell you when it's done.", actions:[{label:"OK", fn:"dismiss"}]});
   },
   undoTopup() { const m = me(); m.left = Math.max(0, m.left - 3); S.pool += 3; S.did.shift(); log("event", "Undone", "The 3 GB top-up was reversed at the visitor's request."); S.notif = null; renderV(); renderL(); },
@@ -1390,6 +1455,7 @@ const NOTIF_FN = {
 };
 function topupFromGroup(g, why) {
   const m = me();
+  if (!inGroup()) { buyPack(g, why); return {ok:true, bought:true}; }
   if (!S.auto) {
     S.requests.push({member:m.name, gb:g});
     log("tool", `Tool call: add_data(${g} GB)`, "Leader approval is on, so the request went to the group leader.");
@@ -1446,8 +1512,8 @@ async function buyBySms(fromChat) {
 function sendLocation() {
   const m = me();
   m.loc = {...m.loc, src:S.offline ? "sms" : "live", ago:"now"}; S.flash = m.id;
-  log("loc", S.offline ? "Location sent by SMS" : "Location shared", `${m.name}'s GPS position sent to Abdullah${S.offline ? " by SMS, with no internet" : ""}.`);
-  addDid(`Sent your location to Abdullah${S.offline ? " by SMS" : ""}`);
+  log("loc", S.offline ? "Location sent by SMS" : "Location shared", `${m.name}'s GPS position sent to ${locTo()}${S.offline ? " by SMS, with no internet" : ""}.`);
+  addDid(`Sent your location to ${locTo()}${S.offline ? " by SMS" : ""}`);
   showToast(`${first(m.name)} sent his location`, S.offline ? "By SMS, accurate GPS position." : "Live, from the app.");
   renderV(); renderL();
   return {ok:true};
@@ -1489,7 +1555,7 @@ const TOOL = {
     addDid("Ordered a physical SIM to your hotel reception"); row("do", `Physical SIM with your same number ordered to ${HOTEL.name.split(",")[0]} reception, today by 6 PM`);
     log("tool", "Tool call: order_physical_sim()", "Delivery to the group hotel booked with the telecom provider."); return {ok:true, delivery:"today by 6 PM", to:HOTEL.name};
   },
-  share_location() { sendLocation(); row("do", "Sent your location to Abdullah"); return {ok:true}; },
+  share_location() { sendLocation(); row("do", `Sent your location to ${locTo()}`); return {ok:true}; },
   set_smart_topup({below_gb, add_gb}) {
     S.autoRule = {on:true, below:Math.max(.5, +below_gb || 1), add:Math.max(1, Math.min(5, +add_gb || 3))};
     row("do", `Smart top-up on: add ${S.autoRule.add} GB when below ${S.autoRule.below} GB, plus a reminder 12 hours before`);
@@ -1579,7 +1645,7 @@ async function scriptedOnline(text) {
   if (Object.keys(ax).length) { TOOL.update_settings(ax); await wait(300); return {reply:"Done. I changed your settings: " + Object.entries(ax).map(([k]) => ({text_size:"bigger text", color_vision:"colour-blind friendly colours with symbols", theme:"dark mode", simple_mode:"simple mode with three big buttons", read_aloud:"I'll read my answers aloud"})[k]).join(", ") + ". You can change them any time in Settings.", english:""}; }
   if (/remind|reminder|before.*run/.test(t)) {
     TOOL.set_smart_topup({below_gb:1, add_gb:3}); await wait(400);
-    return {reply:"Done. I'll remind you 12 hours before your data runs out, and if you drop below 1 GB I'll add 3 GB from your group automatically.", english:""};
+    return {reply:`Done. I'll remind you 12 hours before your data runs out, and if you drop below 1 GB I'll add 3 GB ${inGroup() ? "from your group" : "from your balance"} automatically.`, english:""};
   }
   if (buy && /buy|get|add|need|want/.test(t)) {
     const r = TOOL.buy_data({gb:+buy[1]}); await wait(400);
@@ -1610,7 +1676,7 @@ async function onDevice(text) {
   log("ai", "On-device AI (offline)", "Understood the request on the phone. No internet used.");
   await wait(600);
   if (/buy|data|gb|internet/.test(t)) { await buyBySms(true); return {reply:"Done. I bought 5 GB by SMS (SAR 15). You're back online.", english:"", offlineCard:false}; }
-  if (/location|where am i|leader|send/.test(t)) { ensureTurn(); TOOL.share_location(); return {reply:"Done. I sent your exact GPS location to Abdullah by SMS.", english:""}; }
+  if (/location|where am i|leader|send/.test(t)) { ensureTurn(); TOOL.share_location(); return {reply:`Done. I sent your exact GPS location to ${locTo()} by SMS.`, english:""}; }
   if (/hotel|lost|way|get back|direction/.test(t)) { ensureTurn(); row("do", `Route to your hotel opened on the saved map: ${HOTEL.dist}, about ${HOTEL.walk} walk`); S.vTab = "kit"; setTimeout(renderV, 1200); return {reply:`Your hotel is ${HOTEL.dist} away, about ${HOTEL.walk} on foot. I opened the saved map with the route. If you need help, show someone the help card.`, english:""}; }
   if (/ambulance|emergency|hurt|sick|police|fire/.test(t)) { ensureTurn(); row("do", "Opened emergency numbers: 997 for an ambulance, 911 for any emergency"); row("do", "Sent your location to Abdullah by SMS"); sendLocation(); S.vTab = "kit"; setTimeout(renderV, 1400); return {reply:"Call 997 for an ambulance, or 911 for any emergency. I opened the numbers and sent your location to Abdullah.", english:""}; }
   return {reply:"I'm offline, but I can buy data by SMS, send your location to your leader, show the way to your hotel, or open emergency numbers.", english:""};
@@ -1618,7 +1684,7 @@ async function onDevice(text) {
 async function liveAssistant(text) {
   const history = S.chat.filter(m => m.type !== "act").slice(-8, -1).map(m => `${m.from === "me" ? "Visitor" : "Assistant"}: ${m.text}`).join("\n");
   const prompt = `You are the ${OP.name} visitor assistant, powered by Connected, inside the ${OP.app} for visitors to Saudi Arabia (tourists, Umrah and Hajj pilgrims). You only offer ${OP.name} plans and services.
-Visitor: ${me().name}, in the Al-Noor Umrah group led by Abdullah, staying at ${HOTEL.name}. Chosen language: ${S.lang}.
+Visitor: ${me().name}, ${inGroup() ? "in the Al-Noor Umrah group led by Abdullah" : S.myGroup ? `leading their own group "${S.myGroup.name}"` : "travelling on their own (no group: add_data_from_group buys from their balance instead)"}, staying at ${HOTEL.name}. Chosen language: ${S.lang}.
 ${S.night ? 'It is 3 AM: human support agents are offline until 8 AM. Never tell the visitor to wait for an agent; solve it now, and if the provider must act, say the case is already queued with a full summary for 8 AM.\n' : ''}Your job is to DO the work with your tools, not to give instructions. Never tell the visitor to go to settings or a store if a tool can do it.
 - Reply in the language of the visitor's latest message. Max 2 short, warm sentences that say what you DID.
 - For any SIM, data or eSIM problem: call check_line first, then fix it with the right tool (add_data_from_group if data is out, reinstall_esim for install problems, transfer_esim for a new phone, order_physical_sim if the phone is locked), then call open_case once with status fixed, provider or leader.
@@ -1910,6 +1976,18 @@ document.addEventListener("click", e => {
   if (d.mic) return micClick(d.mic);
   if (d.pref) { const side = d.side, cur = P[side][d.pref]; const val = d.val === "toggle" ? !cur : d.pref === "size" ? +d.val : d.val; setPref(side, d.pref, val); return; }
   if (d.resetPrefs) { P[d.resetPrefs] = {...PREF0, ...fromPhone}; savePrefs(); log("event", "Settings reset", "Back to the phone's own settings."); renderV(); renderL(); return; }
+  if (t.id === "go-solo") { const nm = $("#nm"); S.name = (nm && nm.value.trim()) || S.name || "Ahmed Raza"; S.me = {id:"ahmed", name:S.name, lang:S.lang, op:OP.id, left:0, total:0, daily:2.2, sim:"setup", you:true, loc:{x:60,y:52,src:"live"}}; S.v = "plan"; log("event", "Travelling on his own", `${S.name} skipped the group step. He can join or create a group any time.`); return renderV(); }
+  if (d.gtype) { S.gType = d.gtype; return renderV(); }
+  if (t.id === "og-approve") { t.setAttribute("aria-checked", String(t.getAttribute("aria-checked") !== "true")); return; }
+  if (t.id === "og-create") {
+    const nm = $("#og-name"); const name = (nm && nm.value.trim()) || "My group";
+    if (inGroup()) { const m = me(); S.members = S.members.filter(x => !x.you); S.me = {...m}; }
+    if (!S.me) S.me = {id:"ahmed", name:S.name || "Ahmed Raza", lang:S.lang, op:OP.id, left:0, total:0, daily:2.2, sim:"setup", you:true, loc:{x:60,y:52,src:"live"}};
+    S.myGroup = {name, type:S.gType, code:"RAZA-" + (17 + name.length), n:1};
+    S.v = "mygroup"; log("event", "Group created", `${me().name} created "${name}" (${S.gType}). Others join with code ${S.myGroup.code}; he approves each one.`); renderV(); renderL(); return;
+  }
+  if (t.id === "grp-leave") { const m = me(); S.members = S.members.filter(x => !x.you); S.me = {...m}; log("event", "Left group", `${m.name} left Al-Noor Umrah group. His SIM, plan and family team stay the same.`); showToast(`${first(m.name)} left the group`, "His SIM and plan keep working."); renderV(); renderL(); return; }
+  if (t.id === "grp-end") { log("event", "Group closed", `${S.myGroup.name} was closed.`); S.myGroup = null; return renderV(); }
   if (d.role) {
     const side = d.side, r = d.role;
     if (side === "v" && r === "member") { S.v = "welcome"; log("event", "Role chosen", "Visitor. Starting the visitor setup."); return renderV(); }
@@ -2067,7 +2145,10 @@ document.addEventListener("click", e => {
 
 applyOp("stc", true);
 $("#logspark").innerHTML = SPARK;
-try { const sv = localStorage.getItem("connected-view"); if (sv) setView(sv); } catch {}
+const isPhone = window.matchMedia && matchMedia("(max-width:520px)").matches;
+try { const sv = localStorage.getItem("connected-view"); if (sv) setView(sv); else if (isPhone) setView("visitor"); } catch { if (isPhone) setView("visitor"); }
+const fitBar = () => document.documentElement.style.setProperty("--tb", $(".bar").offsetHeight + "px");
+fitBar(); window.addEventListener("resize", fitBar);
 renderV(); renderL(); renderLog();
 }
 </script>
